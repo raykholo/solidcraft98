@@ -24,8 +24,9 @@
 in #solidcraft98-updates and #solidcraft98-chat.
 
 **Let a model drive it:** [Dutchman Pilot](https://github.com/dutchman-cad/pilot)
-helps small local AI models use SolidCraft 98's [remote control](#remote-control),
-from [Pilot 0.1.0-beta.3](https://github.com/dutchman-cad/pilot/releases/tag/v0.1.0-beta.3) on.
+helps small local AI models use SolidCraft 98's [remote control](#remote-control).
+It needs [SolidCraft 98 1.2](../../releases/tag/v1.2) or later and
+[Pilot 0.1.0-beta.3](https://github.com/dutchman-cad/pilot/releases/tag/v0.1.0-beta.3) or later.
 
 SolidCraft 98 is a parametric CAD program written the way it would have
 been written in 1999: in Visual Basic, with an MDI window, a `TreeView`, a
@@ -324,10 +325,13 @@ The Linux and Pi edition takes the same commands on standard input with
 `sc98 --remote`.
 
 [Dutchman Pilot](https://github.com/dutchman-cad/pilot) drives SolidCraft 98
-through it, so small local AI models can use the program: get
-[Pilot 0.1.0-beta.3](https://github.com/dutchman-cad/pilot/releases/tag/v0.1.0-beta.3) or later, and start SolidCraft 98 with
-`/REMOTE:ANY` if Pilot runs on another computer or on the host of a virtual
-machine. Pilot's [SolidCraft 98 guide](https://github.com/dutchman-cad/pilot/blob/main/docs/solidcraft98.md)
+through it, so small local AI models can use the program. You need
+[SolidCraft 98 1.2](../../releases/tag/v1.2) or later, which brought the
+remote control, and
+[Pilot 0.1.0-beta.3](https://github.com/dutchman-cad/pilot/releases/tag/v0.1.0-beta.3) or later.
+Start SolidCraft 98 with `/REMOTE` when Pilot runs on the same computer, or
+with `/REMOTE:ANY` when Pilot runs on another computer or on the host of a
+virtual machine. Pilot's [SolidCraft 98 guide](https://github.com/dutchman-cad/pilot/blob/main/docs/solidcraft98.md)
 has the rest.
 
 ## Source
