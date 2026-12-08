@@ -69,8 +69,10 @@
             Copy-Item (Join-Path $env:SC98_ASSETS $asset), (Join-Path $env:SC98_ASSETS 'SHA256SUMS-terminal.txt') $tmp
         } else {
             Write-Host "Downloading $asset..."
-            Invoke-WebRequest "$base/$asset" -OutFile (Join-Path $tmp $asset) -UseBasicParsing
-            Invoke-WebRequest "$base/SHA256SUMS-terminal.txt" -OutFile (Join-Path $tmp 'SHA256SUMS-terminal.txt') -UseBasicParsing
+            try { Invoke-WebRequest "$base/$asset" -OutFile (Join-Path $tmp $asset) -UseBasicParsing }
+            catch { Fail "there's no $asset in release $version." }
+            try { Invoke-WebRequest "$base/SHA256SUMS-terminal.txt" -OutFile (Join-Path $tmp 'SHA256SUMS-terminal.txt') -UseBasicParsing }
+            catch { Fail "release $version has no SHA256SUMS-terminal.txt." }
         }
 
         $want = Get-Content (Join-Path $tmp 'SHA256SUMS-terminal.txt') |
@@ -103,7 +105,8 @@
     Write-Host 'Run it:            sc98'
     Write-Host 'A new part:        sc98 --new'
     Write-Host 'The keys:          sc98 --help'
-    Write-Host "A sample:          sc98 `"$dest\Samples\Mounting Plate.sc98`""
+    Write-Host "A sample:          cd `"$dest\Samples`"; sc98 `"Mounting Plate.sc98`""
+    Write-Host '                   (it opens and saves parts in the folder you start it in)'
     Write-Host ''
     Write-Host 'Use Windows Terminal for the colours. Make the window big and the font small:'
     Write-Host '320 x 120 characters shows every pixel. Other windows see sc98 once they are reopened.'
