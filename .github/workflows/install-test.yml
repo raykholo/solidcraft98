@@ -56,7 +56,9 @@ jobs:
         run: |
           "$HOME/.local/bin/sc98" --help
           "$HOME/.local/bin/sc98" --capture > first.ansi && test "$(wc -c < first.ansi)" -gt 10000
-          "$HOME/.local/bin/sc98" --capture "$HOME/.local/share/solidcraft98/Samples/Mounting Plate.sc98" > plate.ansi && test "$(wc -c < plate.ansi)" -gt 10000
+          # the sample, the way the installer says to open it
+          (cd "$HOME/.local/share/solidcraft98/Samples" && sc98=$HOME/.local/bin/sc98 && "$sc98" --capture "Mounting Plate.sc98") > plate.ansi
+          test "$(wc -c < plate.ansi)" -gt 10000
       - name: Remove it
         run: |
           if [ "${{ inputs.mode }}" = draft ]; then sh site/install.sh --uninstall; else curl -fsSL "$SITE/install.sh" | sh -s -- --uninstall; fi
@@ -127,6 +129,10 @@ jobs:
           if ($LASTEXITCODE -ne 0) { throw "sc98 --help failed" }
           & $exe --capture | Out-File -Encoding utf8 first.ansi
           if ((Get-Item first.ansi).Length -lt 10000) { throw "no first screen" }
+          Push-Location (Join-Path $env:LOCALAPPDATA 'SolidCraft98\Samples')
+          & $exe --capture "Mounting Plate.sc98" | Out-File -Encoding utf8 "$env:RUNNER_TEMP\plate.ansi"
+          Pop-Location
+          if ((Get-Item "$env:RUNNER_TEMP\plate.ansi").Length -lt 10000) { throw "the sample didn't open" }
           $user = [Environment]::GetEnvironmentVariable('Path', 'User')
           if (-not (($user -split ';') -contains (Split-Path $exe))) { throw "not on the user's PATH" }
       - name: Remove it
