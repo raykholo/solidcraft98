@@ -18,7 +18,7 @@ Private Sub R(ByVal s As String)
 End Sub
 
 Public Function IconKeys() As String
-    IconKeys = "New Open Save SketchRect SketchCircle Extrude Revolve Hole Orbit Shaded ZoomFit Regen Turbo"
+    IconKeys = "New Open Save SketchRect SketchCircle Extrude Revolve Hole Orbit Shaded FourView ZoomFit Regen Turbo"
 End Function
 
 ' bTransparent skips the see-through pixels; otherwise they're painted ICON_MASK.
@@ -235,6 +235,23 @@ Private Sub LoadRows(ByVal sKey As String)
         R "...0099911100..."
         R ".....009100....."
         R ".......00......."
+    Case "FourView"
+        R "................"
+        R "000000000000000."
+        R "0FFFFFF0FFFFFF0."
+        R "0F9999F0FF99FF0."
+        R "0F9FF9F0F9BB9F0."
+        R "0F9FF9F0F9999F0."
+        R "0F9999F0F1991F0."
+        R "0FFFFFF0FF11FF0."
+        R "000000000000000."
+        R "0FFFFFF0FF99FF0."
+        R "0F9999F0FF99FF0."
+        R "0F9FF9F0FF99FF0."
+        R "0F9999F0FF99FF0."
+        R "0FFFFFF0FFFFFF0."
+        R "000000000000000."
+        R "................"
     Case "ZoomFit"
         R "................"
         R "....0000........"

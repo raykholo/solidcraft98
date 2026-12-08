@@ -32,6 +32,7 @@ Public Sub RunCommand(ByVal sCmd As String)
     Case "Regen": WithPart "Regen"
 
     Case "Shaded": CmdShaded
+    Case "FourView": CmdFourView
     Case "Turbo": SetTurbo Not Turbo
 
     Case "Cascade": frmMain.Arrange vbCascade
@@ -225,6 +226,21 @@ Private Sub CmdShaded()
     frmMain.ShadedChanged
     If Not ViewShaded Then frmMain.SetStatus "Wireframe."
     RefreshAllParts
+End Sub
+
+' Every open part, in four views or back to one.
+Private Sub CmdFourView()
+    Dim f As Form
+    ViewFour = Not ViewFour
+    frmMain.FourViewChanged
+    If ViewFour Then
+        frmMain.SetStatus "Four View: Front, Top, Right and Isometric. Orbit in the Isometric view."
+    Else
+        frmMain.SetStatus "Single view."
+    End If
+    For Each f In Forms
+        If TypeOf f Is frmPart Then f.FourViewChanged
+    Next f
 End Sub
 
 Private Sub CmdClose()

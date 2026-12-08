@@ -815,11 +815,24 @@ Private Function DescribePart(ByVal p As Object, ByVal bActive As Boolean) As St
             End If
         Next i
     End If
-    Dim vr As RECT
+    Dim vr As RECT, k As Integer, px As Long, py As Long, pw As Long, ph As Long, tl As POINTAPI
     GetWindowRect p.ViewPicture.hWnd, vr
-    r = r & "  View (x " & vr.Left & " to " & vr.Right & ", y " & vr.Top & " to " & vr.Bottom & "; drag in it to orbit, right-drag to pan): " & _
-        IIf(ViewShaded, "shaded", "wireframe") & vbCrLf
-    AddTarget "view", (vr.Left + vr.Right) \ 2, (vr.Top + vr.Bottom) \ 2
+    If ViewFour Then
+        ' four panes: each is a target of its own, and "view" is the one that orbits
+        r = r & "  View, in four panes (" & IIf(ViewShaded, "shaded", "wireframe") & "; drag in Isometric to orbit, drag a flat view to pan):" & vbCrLf
+        For k = 0 To 3
+            p.PaneRect k, px, py, pw, ph
+            tl.x = px: tl.y = py
+            ClientToScreen p.ViewPicture.hWnd, tl
+            r = r & "    " & p.PaneName(k) & " view (x " & tl.x & " to " & tl.x + pw & ", y " & tl.y & " to " & tl.y + ph & ")" & vbCrLf
+            AddTarget p.PaneName(k) & " view", tl.x + pw \ 2, tl.y + ph \ 2
+            If k = 3 Then AddTarget "view", tl.x + pw \ 2, tl.y + ph \ 2
+        Next k
+    Else
+        r = r & "  View (x " & vr.Left & " to " & vr.Right & ", y " & vr.Top & " to " & vr.Bottom & "; drag in it to orbit, right-drag to pan): " & _
+            IIf(ViewShaded, "shaded", "wireframe") & vbCrLf
+        AddTarget "view", (vr.Left + vr.Right) \ 2, (vr.Top + vr.Bottom) \ 2
+    End If
     DescribePart = r
 End Function
 

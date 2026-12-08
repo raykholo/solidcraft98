@@ -86,12 +86,17 @@ Private mFaces() As Long
 Private mMeshOk As Boolean
 Private mMoved As Boolean
 Private mSpinning As Boolean
+Private mPane(0 To 3) As TView    ' View > Four View: Front, Top, Right, Isometric
+Private mActive As Integer        ' the pane the drag started in
 
 Private Const GAP As Single = 60
+Private Const SPLIT As Single = 4         ' pixels between the panes
+Private Const PANE_ISO As Integer = 3
 
 Public Sub Attach(ByVal slot As Integer)
     Dim n As Integer, i As Integer
     ResetView mView
+    InitPanes
     ' The first part fills the frame. (Not maximised: a maximised MDI child
     ' loses the menus under twinBASIC, so there's no Maximize button.)
     ' Later ones cascade, like Window > Cascade would.
@@ -150,8 +155,118 @@ Public Sub RefreshAll(ByVal bFit As Boolean)
     FillTimeline
     mEdgeCount = Regenerate(Docs(d), mEdges)
     mMeshOk = False
-    If bFit Then FitView mView, picView, mEdges, mEdgeCount
+    If bFit Then FitAll
     Redraw
+End Sub
+
+' ---- Four View ----
+
+' Front looks along +Y, Top straight down, Right along -X, as on a drawing.
+' The Isometric pane starts where the single view starts.
+Private Sub InitPanes()
+    Dim k As Integer
+    For k = 0 To 3
+        ResetView mPane(k)
+    Next k
+    mPane(0).Yaw = 180: mPane(0).Pitch = 0
+    mPane(1).Yaw = 180: mPane(1).Pitch = 90
+    mPane(2).Yaw = 90: mPane(2).Pitch = 0
+End Sub
+
+Public Function PaneName(ByVal k As Integer) As String
+    PaneName = Choose(k + 1, "Front", "Top", "Right", "Isometric")
+End Function
+
+' Third angle, the way the drawings were laid out: Top over Front, Right
+' beside Front, and the Isometric in the corner that's left.
+Private Sub LayoutPanes()
+    Dim w As Single, h As Single, lw As Single, th As Single
+    w = picView.ScaleWidth: h = picView.ScaleHeight
+    lw = Int((w - SPLIT) / 2): th = Int((h - SPLIT) / 2)
+    SetPane mPane(1), 0, 0, lw, th
+    SetPane mPane(PANE_ISO), lw + SPLIT, 0, w - lw - SPLIT, th
+    SetPane mPane(0), 0, th + SPLIT, lw, h - th - SPLIT
+    SetPane mPane(2), lw + SPLIT, th + SPLIT, w - lw - SPLIT, h - th - SPLIT
+End Sub
+
+Private Sub SetPane(v As TView, ByVal x As Single, ByVal y As Single, ByVal w As Single, ByVal h As Single)
+    v.PaneX = x: v.PaneY = y
+    If w < 1 Then w = 1
+    If h < 1 Then h = 1
+    v.PaneW = w: v.PaneH = h
+End Sub
+
+' The pane at (x, y) in the picture.
+Private Function PaneAt(ByVal x As Single, ByVal y As Single) As Integer
+    Dim k As Integer
+    For k = 0 To 3
+        If x >= mPane(k).PaneX And x < mPane(k).PaneX + mPane(k).PaneW + SPLIT And _
+           y >= mPane(k).PaneY And y < mPane(k).PaneY + mPane(k).PaneH + SPLIT Then
+            PaneAt = k
+            Exit Function
+        End If
+    Next k
+    PaneAt = PANE_ISO
+End Function
+
+' Where pane k is in the picture, in pixels, for the remote control.
+Public Sub PaneRect(ByVal k As Integer, x As Long, y As Long, w As Long, h As Long)
+    LayoutPanes
+    x = mPane(k).PaneX: y = mPane(k).PaneY
+    w = mPane(k).PaneW: h = mPane(k).PaneH
+End Sub
+
+' Each pane fits the part. The three flat views share one scale, so a
+' line in Front lines up with the same line in Top and Right.
+Private Sub FitPanes()
+    Dim k As Integer, z As Double
+    LayoutPanes
+    For k = 0 To 3
+        FitView mPane(k), picView, mEdges, mEdgeCount
+    Next k
+    z = mPane(0).Zoom
+    For k = 1 To 2
+        If mPane(k).Zoom < z Then z = mPane(k).Zoom
+    Next k
+    For k = 0 To 2
+        mPane(k).PanX = mPane(k).PanX * z / mPane(k).Zoom
+        mPane(k).PanY = mPane(k).PanY * z / mPane(k).Zoom
+        mPane(k).Zoom = z
+    Next k
+End Sub
+
+Private Sub FitAll()
+    If ViewFour Then FitPanes Else FitView mView, picView, mEdges, mEdgeCount
+End Sub
+
+' View > Four View was turned on or off. The Isometric pane and the single
+' view hand over where they were looking.
+Public Sub FourViewChanged()
+    If DocIndex = 0 Then Exit Sub
+    If ViewFour Then
+        mPane(PANE_ISO).Yaw = mView.Yaw: mPane(PANE_ISO).Pitch = mView.Pitch
+    Else
+        mView.Yaw = mPane(PANE_ISO).Yaw: mView.Pitch = mPane(PANE_ISO).Pitch
+    End If
+    FitAll
+    Redraw
+End Sub
+
+' The bars between the panes, raised like a splitter, and each pane's name.
+Private Sub DrawPaneFrames()
+    Dim w As Single, h As Single, sx As Single, sy As Single, k As Integer
+    w = picView.ScaleWidth: h = picView.ScaleHeight
+    sx = mPane(1).PaneW: sy = mPane(1).PaneH
+    picView.Line (sx, 0)-(sx + SPLIT - 1, h), &HC0C0C0, BF
+    picView.Line (0, sy)-(w, sy + SPLIT - 1), &HC0C0C0, BF
+    picView.Line (sx, 0)-(sx, h), vbWhite
+    picView.Line (sx + SPLIT - 1, 0)-(sx + SPLIT - 1, h), &H808080
+    picView.Line (0, sy)-(w, sy), vbWhite
+    picView.Line (0, sy + SPLIT - 1)-(w, sy + SPLIT - 1), &H808080
+    picView.Line (sx + 1, sy + 1)-(sx + SPLIT - 2, sy + SPLIT - 2), &HC0C0C0, BF
+    For k = 0 To 3
+        TextAt picView, mPane(k).PaneX + 6, mPane(k).PaneY + 4, "*" & PaneName(k), &H800000
+    Next k
 End Sub
 
 Private Sub FillTree()
@@ -204,42 +319,74 @@ Private Sub FillTimeline()
 End Sub
 
 Public Sub Redraw()
-    Dim i As Long
+    Dim i As Long, k As Integer, bShade As Boolean, nLines As Long, tx As Single, ty As Single
     ' shaded, unless the view is moving: then wireframe, and shade when it stops
-    If ViewShaded And Not mDragging And Not mSpinning And Docs(DocIndex).Count > 0 Then
+    bShade = ViewShaded And Not mDragging And Not mSpinning And Docs(DocIndex).Count > 0
+    If bShade Then
         If Not mMeshOk Then
             mTriCount = MeshDesign(Docs(DocIndex), mTris, 32)
             FaceGroups mTris, mTriCount, mFaces
             mMeshOk = True
         End If
-        DrawScene mView, picView, mEdges, 0
-        If Not RenderShaded(DocIndex, mView, picView, mTris, mTriCount, mFaces) Then Exit Sub
-        ' sketches nothing is built on yet, drawn over the top
-        For i = 0 To mEdgeCount - 1
-            If mEdges(i).Color = COL_SKETCH Or mEdges(i).Color = COL_AXIS Then DrawEdge mView, picView, mEdges(i)
-        Next i
-        TextAt picView, 6, 4, "Shaded, " & mTriCount & " triangles", &H404040
     Else
         ShadeGen(DocIndex) = ShadeGen(DocIndex) + 1      ' stops a render in progress
-        DrawScene mView, picView, mEdges, mEdgeCount
-        If Docs(DocIndex).Count = 0 Then
-            TextAt picView, 6, 4, "Empty part. Sketch a rectangle (R) or a circle (C) to begin.", &H404040
+        nLines = mEdgeCount
+    End If
+    ' the note goes top left, or under the Isometric pane's name in Four View
+    tx = 6: ty = 4
+    If ViewFour Then
+        LayoutPanes
+        picView.Cls
+        For k = 0 To 3
+            DrawScene mPane(k), picView, mEdges, nLines
+        Next k
+        DrawPaneFrames
+        tx = mPane(PANE_ISO).PaneX + 6: ty = mPane(PANE_ISO).PaneY + 20
+    Else
+        DrawScene mView, picView, mEdges, nLines
+    End If
+    If bShade Then
+        If ViewFour Then
+            For k = 0 To 3
+                If Not ShadePane(mPane(k), PaneName(k) & " view") Then Exit Sub
+            Next k
         Else
-            TextAt picView, 6, 4, mEdgeCount & " edges", &H404040
+            If Not ShadePane(mView, "") Then Exit Sub
         End If
+        TextAt picView, tx, ty, "Shaded, " & mTriCount & " triangles", &H404040
+    ElseIf Docs(DocIndex).Count = 0 Then
+        TextAt picView, tx, ty, "Empty part. Sketch a rectangle (R) or a circle (C) to begin.", &H404040
+    Else
+        TextAt picView, tx, ty, mEdgeCount & " edges", &H404040
     End If
     picView.Refresh
 End Sub
 
+' One view, shaded. False if something else wanted the picture first.
+Private Function ShadePane(v As TView, ByVal sName As String) As Boolean
+    Dim i As Long
+    If Not RenderShaded(DocIndex, v, picView, mTris, mTriCount, mFaces, sName) Then Exit Function
+    ' sketches nothing is built on yet, drawn over the top
+    For i = 0 To mEdgeCount - 1
+        If mEdges(i).Color = COL_SKETCH Or mEdges(i).Color = COL_AXIS Then DrawEdge v, picView, mEdges(i)
+    Next i
+    ShadePane = True
+End Function
+
 Public Sub ViewIso()
-    ResetView mView
-    FitView mView, picView, mEdges, mEdgeCount
+    If ViewFour Then
+        ResetView mPane(PANE_ISO)
+        FitPanes
+    Else
+        ResetView mView
+        FitView mView, picView, mEdges, mEdgeCount
+    End If
     Redraw
     frmMain.SetStatus "Isometric view."
 End Sub
 
 Public Sub ZoomFit()
-    FitView mView, picView, mEdges, mEdgeCount
+    FitAll
     Redraw
 End Sub
 
@@ -344,31 +491,49 @@ End Function
 
 ' Three seconds of full-speed spin. The frame counter is decorative.
 Private Sub KonamiSpin()
+    If ViewFour Then Spin mPane(PANE_ISO) Else Spin mView
+End Sub
+
+Private Sub Spin(v As TView)
     Dim t As Single, y0 As Double
     t = Timer
-    y0 = mView.Yaw
+    y0 = v.Yaw
     mSpinning = True
     frmMain.SetFps "60 fps (lying)"
     frmMain.SetStatus "Cheat activated. Full speed for three seconds."
     Do While Timer - t < 3 And Timer >= t
-        mView.Yaw = y0 + (Timer - t) * 240
+        v.Yaw = y0 + (Timer - t) * 240
         Redraw
         DoEvents
     Loop
-    mView.Yaw = y0
+    v.Yaw = y0
     mSpinning = False
     Redraw
     frmMain.SetFps "60 fps (lying)"
 End Sub
 
+' In Four View every pane zooms, so the flat views keep one scale.
 Private Sub ZoomBy(ByVal k As Double)
-    mView.Zoom = mView.Zoom * k
-    mView.PanX = mView.PanX * k
-    mView.PanY = mView.PanY * k
+    Dim i As Integer
+    If ViewFour Then
+        For i = 0 To 3
+            ZoomView mPane(i), k
+        Next i
+    Else
+        ZoomView mView, k
+    End If
     Redraw
 End Sub
 
+Private Sub ZoomView(v As TView, ByVal k As Double)
+    v.Zoom = v.Zoom * k
+    v.PanX = v.PanX * k
+    v.PanY = v.PanY * k
+End Sub
+
 ' ---- Orbit: left drag. Pan: right drag. ----
+' In Four View the drag moves the pane it started in, and only the
+' Isometric pane orbits: the flat views stay square to the part, and pan.
 
 Private Sub picView_MouseDown(Button As Integer, Shift As Integer, X As Single, Y As Single)
     mDragging = True
@@ -376,19 +541,33 @@ Private Sub picView_MouseDown(Button As Integer, Shift As Integer, X As Single, 
     mDragX = X: mDragY = Y
     mMoved = False
     mFrames = 0: mFrameStart = Timer
+    If ViewFour Then
+        mActive = PaneAt(X, Y)
+        If mActive <> PANE_ISO And Button = vbLeftButton Then
+            frmMain.SetStatus "The " & PaneName(mActive) & " view stays square to the part, so dragging pans it. Orbit in the Isometric view."
+        End If
+    End If
+End Sub
+
+Private Sub DragView(v As TView, ByVal bOrbit As Boolean, ByVal dx As Single, ByVal dy As Single)
+    If bOrbit Then
+        v.Yaw = v.Yaw + dx * 0.5
+        v.Pitch = v.Pitch + dy * 0.5
+        If v.Pitch > 90 Then v.Pitch = 90
+        If v.Pitch < -90 Then v.Pitch = -90
+    Else
+        v.PanX = v.PanX + dx
+        v.PanY = v.PanY + dy
+    End If
 End Sub
 
 Private Sub picView_MouseMove(Button As Integer, Shift As Integer, X As Single, Y As Single)
     Dim el As Single
     If Not mDragging Then Exit Sub
-    If mDragButton = vbLeftButton Then
-        mView.Yaw = mView.Yaw + (X - mDragX) * 0.5
-        mView.Pitch = mView.Pitch + (Y - mDragY) * 0.5
-        If mView.Pitch > 90 Then mView.Pitch = 90
-        If mView.Pitch < -90 Then mView.Pitch = -90
+    If ViewFour Then
+        DragView mPane(mActive), mDragButton = vbLeftButton And mActive = PANE_ISO, X - mDragX, Y - mDragY
     Else
-        mView.PanX = mView.PanX + (X - mDragX)
-        mView.PanY = mView.PanY + (Y - mDragY)
+        DragView mView, mDragButton = vbLeftButton, X - mDragX, Y - mDragY
     End If
     If X <> mDragX Or Y <> mDragY Then mMoved = True
     mDragX = X: mDragY = Y

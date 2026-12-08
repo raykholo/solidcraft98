@@ -124,9 +124,11 @@ Private Sub Normal(t As TTri, nx As Double, ny As Double, nz As Double)
     nx = nx / l: ny = ny / l: nz = nz / l
 End Sub
 
-' Renders the triangles over what pic shows now (the grid). False if it was
-' stopped part way because something else wanted the picture.
-Public Function RenderShaded(ByVal slot As Integer, v As TView, pic As PictureBox, t() As TTri, ByVal n As Long, g() As Long) As Boolean
+' Renders the triangles over what pic shows now (the grid), in the view's
+' pane, or the whole picture. sName says which view, in Four View. False if
+' it was stopped part way because something else wanted the picture.
+Public Function RenderShaded(ByVal slot As Integer, v As TView, pic As PictureBox, t() As TTri, ByVal n As Long, g() As Long, _
+                             Optional ByVal sName As String = "") As Boolean
     Dim w As Long, h As Long, gen As Long, bmi As BITMAPINFO, px() As Long, zb() As Single, gid() As Long
     Dim ex As Double, ey As Double, ez As Double, rx As Double, ry As Double, rz As Double
     Dim ux As Double, uy As Double, uz As Double, lx As Double, ly As Double, lz As Double, l As Double
@@ -134,11 +136,23 @@ Public Function RenderShaded(ByVal slot As Integer, v As TView, pic As PictureBo
     Dim nx As Double, ny As Double, nz As Double, k As Double
     Dim x1 As Double, y1 As Double, d1 As Double, x2 As Double, y2 As Double, d2 As Double, x3 As Double, y3 As Double, d3 As Double
     Dim t0 As Long, total As Long, due As Long, sWhat As String, band As BITMAPINFO
+    Dim cl As Long, ct As Long, cr As Long, cb As Long      ' the pane: left, top, right, bottom (inclusive)
 
     ShadeGen(slot) = ShadeGen(slot) + 1
     gen = ShadeGen(slot)
     w = pic.ScaleWidth: h = pic.ScaleHeight
     If w < 2 Or h < 2 Then Exit Function
+    If v.PaneW > 0 Then
+        cl = Int(v.PaneX): ct = Int(v.PaneY)
+        cr = Int(v.PaneX + v.PaneW) - 1: cb = Int(v.PaneY + v.PaneH) - 1
+        If cl < 0 Then cl = 0
+        If ct < 0 Then ct = 0
+        If cr > w - 1 Then cr = w - 1
+        If cb > h - 1 Then cb = h - 1
+        If cr - cl < 2 Or cb - ct < 2 Then Exit Function
+    Else
+        cl = 0: ct = 0: cr = w - 1: cb = h - 1
+    End If
     With bmi.bmiHeader
         .biSize = Len(bmi.bmiHeader)
         .biWidth = w
@@ -168,21 +182,21 @@ Public Function RenderShaded(ByVal slot As Integer, v As TView, pic As PictureBo
             ProjectPixel v, pic, t(i).X1, t(i).Y1, t(i).Z1, x1, y1, d1
             ProjectPixel v, pic, t(i).X2, t(i).Y2, t(i).Z2, x2, y2, d2
             ProjectPixel v, pic, t(i).X3, t(i).Y3, t(i).Z3, x3, y3, d3
-            FillTri px, zb, gid, w, h, x1, y1, d1, x2, y2, d2, x3, y3, d3, c, g(i)
+            FillTri px, zb, gid, w, h, cl, ct, cr, cb, x1, y1, d1, x2, y2, d2, x3, y3, d3, c, g(i)
         End If
     Next i
 
     ' lines where one face meets another, or meets the background
-    For y = 0 To h - 1
-        For x = 0 To w - 1
+    For y = ct To cb
+        For x = cl To cr
             p = (h - 1 - y) * w + x
-            If x < w - 1 Then
+            If x < cr Then
                 q = p + 1
                 If gid(p) <> gid(q) Then
                     If gid(p) <> 0 Then px(p) = EDGE_RGB Else px(q) = EDGE_RGB
                 End If
             End If
-            If y < h - 1 Then
+            If y < cb Then
                 q = p - w
                 If gid(p) <> gid(q) Then
                     If gid(p) <> 0 Then px(p) = EDGE_RGB Else px(q) = EDGE_RGB
@@ -199,19 +213,20 @@ Public Function RenderShaded(ByVal slot As Integer, v As TView, pic As PictureBo
         total = 1500
         sWhat = "Rendering"
     End If
+    If Len(sName) > 0 Then sWhat = sWhat & " " & sName
     t0 = GetTickCount()
-    For y = 0 To h - 1 Step BAND_ROWS
+    For y = ct To cb Step BAND_ROWS
         If ShadeGen(slot) <> gen Then Exit Function
         x = BAND_ROWS
-        If y + x > h Then x = h - y
+        If y + x > cb + 1 Then x = cb + 1 - y
         ' a band's rows are one run of the bottom-up picture: hand over just
         ' those, as a picture of their own (some systems get the offsets wrong)
         band = bmi
         band.bmiHeader.biHeight = x
-        SetDIBitsToDevice pic.hDC, 0, y, w, x, 0, 0, 0, x, px((h - y - x) * w), band, 0
+        SetDIBitsToDevice pic.hDC, cl, y, cr - cl + 1, x, cl, 0, 0, x, px((h - y - x) * w), band, 0
         pic.Refresh
-        frmMain.SetStatus sWhat & "... " & Int(100 * (y + x) / h) & "%"
-        due = t0 + total * (y + x) / h
+        frmMain.SetStatus sWhat & "... " & Int(100 * (y + x - ct) / (cb + 1 - ct)) & "%"
+        due = t0 + total * (y + x - ct) / (cb + 1 - ct)
         Do
             DoEvents
             If ShadeGen(slot) <> gen Then Exit Function
@@ -247,6 +262,7 @@ End Function
 
 ' Fills one triangle into px(), where it is nearer than what's there.
 Private Sub FillTri(px() As Long, zb() As Single, gid() As Long, ByVal w As Long, ByVal h As Long, _
+        ByVal cl As Long, ByVal ct As Long, ByVal cr As Long, ByVal cb As Long, _
         ByVal x1 As Double, ByVal y1 As Double, ByVal d1 As Double, ByVal x2 As Double, ByVal y2 As Double, ByVal d2 As Double, _
         ByVal x3 As Double, ByVal y3 As Double, ByVal d3 As Double, ByVal c As Long, ByVal grp As Long)
     Dim area As Double, x0 As Long, xe As Long, y0 As Long, ye As Long, x As Long, y As Long, p As Long
@@ -255,10 +271,10 @@ Private Sub FillTri(px() As Long, zb() As Single, gid() As Long, ByVal w As Long
     If Abs(area) < 0.000001 Then Exit Sub
     x0 = Int(Min3(x1, x2, x3)): xe = Int(Max3(x1, x2, x3)) + 1
     y0 = Int(Min3(y1, y2, y3)): ye = Int(Max3(y1, y2, y3)) + 1
-    If x0 < 0 Then x0 = 0
-    If y0 < 0 Then y0 = 0
-    If xe > w - 1 Then xe = w - 1
-    If ye > h - 1 Then ye = h - 1
+    If x0 < cl Then x0 = cl
+    If y0 < ct Then y0 = ct
+    If xe > cr Then xe = cr
+    If ye > cb Then ye = cb
     For y = y0 To ye
         cy = y + 0.5
         For x = x0 To xe
