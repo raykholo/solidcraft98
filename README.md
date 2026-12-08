@@ -105,6 +105,8 @@ browser.
 - A viewport, wireframe or shaded. It starts isometric, looking at the
   front, right and top. Drag with the left button to orbit and the right
   button to pan; `+` and `-` zoom. S shades it, slowly.
+- View > Four View splits it into Front, Top, Right and Isometric, laid
+  out like a drawing.
 - Commands: Sketch Rectangle (with rounded corners), Sketch Circle,
   Extrude, Revolve, and Hole. Plus Undo, Zoom to Fit and Regenerate.
 - It's parametric. Double-click any feature to change its numbers, and
@@ -156,6 +158,14 @@ Tips:
 
 - Drag in the view with the left button to orbit, the right button to pan.
   I puts it back to isometric; F fits it to the window.
+- **View > Four View** (the four-pane button on the toolbar) shows Front,
+  Top and Right with the Isometric in the fourth corner, third-angle, the
+  way a drawing is laid out. The three flat views share one scale, so
+  an edge in Front lines up with the same edge in Top and Right. Drag in the
+  Isometric pane to orbit; dragging a flat view pans it, because it stays
+  square to the part. Shaded shades all four, one after the other.
+
+![Four View: the Mounting Plate in Top, Isometric, Front and Right, shaded](docs/screenshots/four-view.png)
 - A hole goes on the extrude you've selected in the tree or the timeline,
   or on the last one if nothing is selected. A new sketch sits on the
   selected extrude too.
