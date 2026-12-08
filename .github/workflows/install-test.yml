@@ -1,0 +1,137 @@
+name: Install test
+
+# Runs the one-line installers on fresh machines of every kind: Linux on PC
+# and Arm, a few distributions in containers, both kinds of Mac, and Windows
+# PowerShell old and new. Each installs, starts the program, and removes it.
+#
+# public: the real one-liners from the website, the newest release (or
+#         `version`).
+# draft:  this repo's installers, with the downloads of release `version`
+#         fetched first, so a release can be tried before it's published.
+
+on:
+  workflow_dispatch:
+    inputs:
+      mode:
+        description: "public or draft"
+        required: true
+        default: public
+      version:
+        description: "Release, such as 1.3.1 (blank: the newest)"
+        required: false
+        default: ""
+
+permissions:
+  contents: write     # a draft release's downloads can only be read with write access
+
+env:
+  SITE: https://raykholo.github.io/solidcraft98
+
+jobs:
+  unix:
+    strategy:
+      fail-fast: false
+      matrix:
+        include:
+          - { os: ubuntu-latest, name: Linux PC }
+          - { os: ubuntu-24.04-arm, name: Linux Arm }
+          - { os: macos-latest, name: macOS Apple silicon }
+          - { os: macos-15-intel, name: macOS Intel }
+    name: ${{ matrix.name }}
+    runs-on: ${{ matrix.os }}
+    timeout-minutes: 15
+    steps:
+      - uses: actions/checkout@v7
+      - name: The draft's downloads
+        if: inputs.mode == 'draft'
+        env: { GH_TOKEN: "${{ github.token }}" }
+        run: |
+          gh release download "v${{ inputs.version }}" -p 'SolidCraft98-Terminal-*' -p SHA256SUMS-terminal.txt -D "$RUNNER_TEMP/assets" --repo "$GITHUB_REPOSITORY"
+          echo "SC98_ASSETS=$RUNNER_TEMP/assets" >> "$GITHUB_ENV"
+      - name: Install
+        env: { SC98_VERSION: "${{ inputs.version }}" }
+        run: |
+          if [ "${{ inputs.mode }}" = draft ]; then sh site/install.sh; else curl -fsSL "$SITE/install.sh" | sh; fi
+      - name: It starts
+        run: |
+          "$HOME/.local/bin/sc98" --help
+          "$HOME/.local/bin/sc98" --capture > first.ansi && test "$(wc -c < first.ansi)" -gt 10000
+          "$HOME/.local/bin/sc98" --capture "$HOME/.local/share/solidcraft98/Samples/Mounting Plate.sc98" > plate.ansi && test "$(wc -c < plate.ansi)" -gt 10000
+      - name: Remove it
+        run: |
+          if [ "${{ inputs.mode }}" = draft ]; then sh site/install.sh --uninstall; else curl -fsSL "$SITE/install.sh" | sh -s -- --uninstall; fi
+          test ! -e "$HOME/.local/bin/sc98" && test ! -e "$HOME/.local/share/solidcraft98"
+
+  # distributions, clean, in containers: with curl, and with busybox wget only
+  distros:
+    strategy:
+      fail-fast: false
+      matrix:
+        include:
+          - { image: "debian:stable-slim", prep: "apt-get update -qq && apt-get install -y -qq curl ca-certificates > /dev/null", get: "curl -fsSL" }
+          - { image: "fedora:latest", prep: "true", get: "curl -fsSL" }
+          - { image: "alpine:latest", prep: "true", get: "wget -qO-" }
+          - { image: "archlinux:latest", prep: "true", get: "curl -fsSL" }
+    name: Linux ${{ matrix.image }}
+    runs-on: ubuntu-latest
+    timeout-minutes: 15
+    steps:
+      - uses: actions/checkout@v7
+      - name: The draft's downloads
+        if: inputs.mode == 'draft'
+        env: { GH_TOKEN: "${{ github.token }}" }
+        run: gh release download "v${{ inputs.version }}" -p 'SolidCraft98-Terminal-*' -p SHA256SUMS-terminal.txt -D assets --repo "$GITHUB_REPOSITORY"
+      - name: Install, start, remove
+        run: |
+          cat > t.sh <<'EOF'
+          set -eu
+          eval "$PREP"
+          if [ "$MODE" = draft ]; then I="sh /w/site/install.sh"; export SC98_ASSETS=/w/assets; else I=""; fi
+          if [ -n "$I" ]; then $I; else $GET "$SITE/install.sh" | sh; fi
+          ~/.local/bin/sc98 --capture > /tmp/first.ansi && test "$(wc -c < /tmp/first.ansi)" -gt 10000
+          if [ -n "$I" ]; then $I --uninstall; else $GET "$SITE/install.sh" | sh -s -- --uninstall; fi
+          test ! -e ~/.local/bin/sc98
+          echo "OK on $(. /etc/os-release; echo "$PRETTY_NAME")"
+          EOF
+          docker run --rm -v "$PWD:/w" -e MODE="${{ inputs.mode }}" -e SITE -e SC98_VERSION="${{ inputs.version }}" \
+            -e PREP="${{ matrix.prep }}" -e GET="${{ matrix.get }}" "${{ matrix.image }}" sh /w/t.sh
+
+  windows:
+    strategy:
+      fail-fast: false
+      matrix:
+        shell: [powershell, pwsh]
+    name: Windows ${{ matrix.shell }}
+    runs-on: windows-latest
+    timeout-minutes: 15
+    defaults:
+      run:
+        shell: ${{ matrix.shell }}
+    steps:
+      - uses: actions/checkout@v7
+      - name: The draft's downloads
+        if: inputs.mode == 'draft'
+        env: { GH_TOKEN: "${{ github.token }}" }
+        run: |
+          gh release download "v${{ inputs.version }}" -p 'SolidCraft98-Terminal-*' -p SHA256SUMS-terminal.txt -D "$env:RUNNER_TEMP\assets" --repo "$env:GITHUB_REPOSITORY"
+          "SC98_ASSETS=$env:RUNNER_TEMP\assets" | Out-File -Append -Encoding utf8 $env:GITHUB_ENV
+      - name: Install
+        env: { SC98_VERSION: "${{ inputs.version }}" }
+        run: |
+          if ("${{ inputs.mode }}" -eq 'draft') { Get-Content -Raw site\install.ps1 | Invoke-Expression }
+          else { irm "$env:SITE/install.ps1" | iex }
+      - name: It starts
+        run: |
+          $exe = Join-Path $env:LOCALAPPDATA 'SolidCraft98\sc98.exe'
+          & $exe --help
+          if ($LASTEXITCODE -ne 0) { throw "sc98 --help failed" }
+          & $exe --capture | Out-File -Encoding utf8 first.ansi
+          if ((Get-Item first.ansi).Length -lt 10000) { throw "no first screen" }
+          $user = [Environment]::GetEnvironmentVariable('Path', 'User')
+          if (-not (($user -split ';') -contains (Split-Path $exe))) { throw "not on the user's PATH" }
+      - name: Remove it
+        run: |
+          $env:SC98_UNINSTALL = 1
+          if ("${{ inputs.mode }}" -eq 'draft') { Get-Content -Raw site\install.ps1 | Invoke-Expression }
+          else { irm "$env:SITE/install.ps1" | iex }
+          if (Test-Path (Join-Path $env:LOCALAPPDATA 'SolidCraft98')) { throw "still there" }

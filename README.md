@@ -49,7 +49,7 @@ SolidCraft 2000.</sub>
 
 ## Getting it
 
-Download `SolidCraft98-<version>.zip` (the newest is 1.3) from the
+Download `SolidCraft98-<version>.zip` (the newest is 1.3.1) from the
 [Releases page](../../releases), check its SHA-256 against the one listed
 there if you like, unzip it anywhere,
 and run `SolidCraft98.exe`. There's no installer and nothing to register:
@@ -76,9 +76,22 @@ control is in the Linux and Pi one too, but not yet in the Delphi Edition.
 
 The [Embedded Edition](rust/) brings SolidCraft 98 to a terminal: sketch,
 extrude, revolve, drill, edit, save parts and export STL, with the classic
-640 × 480 desktop or a compact 320 × 240 screen. From 1.3 it's on the
-Releases page too, ready to run: `SolidCraft98-Terminal-1.3-Linux.tar.gz`
-(one file, any 64-bit PC Linux) and `SolidCraft98-Terminal-1.3-Windows.zip`.
+640 × 480 desktop or a compact 320 × 240 screen. One line installs it,
+no administrator rights needed:
+
+```sh
+curl -fsSL https://raykholo.github.io/solidcraft98/install.sh | sh     # Linux and macOS
+```
+
+```powershell
+irm https://raykholo.github.io/solidcraft98/install.ps1 | iex           # Windows, in PowerShell
+```
+
+Then type `sc98`. It's for Linux (PC and Arm, one file for any distribution),
+macOS (Apple silicon and Intel) and 64-bit Windows, and it's on the
+[Releases page](../../releases) as `SolidCraft98-Terminal-<version>-<system>`
+too. Each installer checks the download's SHA-256 sum and says how to remove
+it again.
 
 Four View is only in the Windows version so far.
 

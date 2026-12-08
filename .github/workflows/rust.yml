@@ -60,13 +60,18 @@ jobs:
         run: cargo run --locked --release -p sc98-term-demo -- --measure
 
   # SolidCraft 98 in a terminal, as release downloads: Linux (one static file,
-  # any distribution) and Windows, each with a read-me and the samples.
+  # any distribution), macOS and Windows, each with a read-me and the samples.
+  # Each is built and started on its own kind of computer.
   terminal:
     strategy:
+      fail-fast: false
       matrix:
         include:
-          - { os: ubuntu-latest, target: x86_64-unknown-linux-musl, name: Linux, exe: sc98 }
-          - { os: windows-latest, target: x86_64-pc-windows-msvc, name: Windows, exe: sc98.exe }
+          - { os: ubuntu-latest, target: x86_64-unknown-linux-musl, name: Linux-x86_64, exe: sc98 }
+          - { os: ubuntu-24.04-arm, target: aarch64-unknown-linux-musl, name: Linux-arm64, exe: sc98 }
+          - { os: macos-latest, target: aarch64-apple-darwin, name: macOS-arm64, exe: sc98 }
+          - { os: macos-15-intel, target: x86_64-apple-darwin, name: macOS-x86_64, exe: sc98 }
+          - { os: windows-latest, target: x86_64-pc-windows-msvc, name: Windows-x86_64, exe: sc98.exe }
     runs-on: ${{ matrix.os }}
     timeout-minutes: 30
     steps:
@@ -74,6 +79,8 @@ jobs:
       - name: Rust
         shell: bash
         run: |
+          command -v rustup > /dev/null || curl -fsSL https://sh.rustup.rs | sh -s -- -y --profile minimal
+          export PATH="$HOME/.cargo/bin:$PATH"; echo "$HOME/.cargo/bin" >> "$GITHUB_PATH"
           rustup toolchain install stable --profile minimal --target ${{ matrix.target }}
           rustup default stable
       - name: musl
@@ -81,11 +88,14 @@ jobs:
         run: sudo apt-get update -qq && sudo apt-get install -y -qq musl-tools
       - name: Build
         shell: bash
+        env:
+          MACOSX_DEPLOYMENT_TARGET: "11.0"
         run: cargo build --locked --release -p sc98-term-app --target ${{ matrix.target }} --manifest-path rust/Cargo.toml
       - name: It starts and draws its first screen
         shell: bash
         run: |
           B=rust/target/${{ matrix.target }}/release/sc98-term-app
+          file "$B" || true
           "$B" --help
           "$B" --capture > first.ansi
           test "$(wc -c < first.ansi)" -gt 10000
@@ -96,6 +106,7 @@ jobs:
           D="SolidCraft98-Terminal-$V-${{ matrix.name }}"
           mkdir -p "$D/Samples" out
           cp "rust/target/${{ matrix.target }}/release/sc98-term-app${{ runner.os == 'Windows' && '.exe' || '' }}" "$D/${{ matrix.exe }}"
+          chmod +x "$D/${{ matrix.exe }}"
           cp rust/terminal-readme.txt "$D/README.TXT"
           cp LICENSE NOTICE "$D/"
           cp samples/*.sc98 "$D/Samples/"
