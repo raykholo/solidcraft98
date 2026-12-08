@@ -111,18 +111,15 @@ say ""
 say "Installed in $HOME_DIR"
 say ""
 case ":$PATH:" in
-    *":$BIN_DIR:"*)
-        say "Run it:            sc98"
-        say "A new part:        sc98 --new"
-        ;;
-    *)
-        say "Run it:            $BIN_DIR/sc98"
-        say "A new part:        $BIN_DIR/sc98 --new"
-        say "(Add $BIN_DIR to your PATH to type just sc98.)"
-        ;;
+    *":$BIN_DIR:"*) run=sc98 ;;
+    *) run="$BIN_DIR/sc98" ;;
 esac
-say "The keys:          sc98 --help"
-say "A sample:          sc98 \"$HOME_DIR/Samples/Mounting Plate.sc98\""
+say "Run it:            $run"
+say "A new part:        $run --new"
+say "The keys:          $run --help"
+say "A sample:          cd \"$HOME_DIR/Samples\" && $run \"Mounting Plate.sc98\""
+say "                   (it opens and saves parts in the folder you start it in)"
+[ "$run" = sc98 ] || say "(Add $BIN_DIR to your PATH to type just sc98.)"
 say ""
 say "Make the window big and the font small: 320 x 120 characters shows every pixel."
 say "To remove it:      curl -fsSL https://raykholo.github.io/solidcraft98/install.sh | sh -s -- --uninstall"
