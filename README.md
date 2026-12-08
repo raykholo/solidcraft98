@@ -49,7 +49,7 @@ SolidCraft 2000.</sub>
 
 ## Getting it
 
-Download `SolidCraft98-<version>.zip` (the newest is 1.2) from the
+Download `SolidCraft98-<version>.zip` (the newest is 1.3) from the
 [Releases page](../../releases), check its SHA-256 against the one listed
 there if you like, unzip it anywhere,
 and run `SolidCraft98.exe`. There's no installer and nothing to register:
@@ -76,7 +76,11 @@ control is in the Linux and Pi one too, but not yet in the Delphi Edition.
 
 The [Embedded Edition](rust/) brings SolidCraft 98 to a terminal: sketch,
 extrude, revolve, drill, edit, save parts and export STL, with the classic
-640 × 480 desktop or a compact 320 × 240 screen.
+640 × 480 desktop or a compact 320 × 240 screen. From 1.3 it's on the
+Releases page too, ready to run: `SolidCraft98-Terminal-1.3-Linux.tar.gz`
+(one file, any 64-bit PC Linux) and `SolidCraft98-Terminal-1.3-Windows.zip`.
+
+Four View is only in the Windows version so far.
 
 ## The book
 
