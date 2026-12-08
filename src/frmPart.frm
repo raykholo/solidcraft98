@@ -90,7 +90,7 @@ Private mPane(0 To 3) As TView    ' View > Four View: Front, Top, Right, Isometr
 Private mActive As Integer        ' the pane the drag started in
 
 Private Const GAP As Single = 60
-Private Const SPLIT As Single = 4         ' pixels between the panes
+Private Const PANE_GAP As Single = 4         ' pixels between the panes
 Private Const PANE_ISO As Integer = 3
 
 Public Sub Attach(ByVal slot As Integer)
@@ -182,11 +182,11 @@ End Function
 Private Sub LayoutPanes()
     Dim w As Single, h As Single, lw As Single, th As Single
     w = picView.ScaleWidth: h = picView.ScaleHeight
-    lw = Int((w - SPLIT) / 2): th = Int((h - SPLIT) / 2)
+    lw = Int((w - PANE_GAP) / 2): th = Int((h - PANE_GAP) / 2)
     SetPane mPane(1), 0, 0, lw, th
-    SetPane mPane(PANE_ISO), lw + SPLIT, 0, w - lw - SPLIT, th
-    SetPane mPane(0), 0, th + SPLIT, lw, h - th - SPLIT
-    SetPane mPane(2), lw + SPLIT, th + SPLIT, w - lw - SPLIT, h - th - SPLIT
+    SetPane mPane(PANE_ISO), lw + PANE_GAP, 0, w - lw - PANE_GAP, th
+    SetPane mPane(0), 0, th + PANE_GAP, lw, h - th - PANE_GAP
+    SetPane mPane(2), lw + PANE_GAP, th + PANE_GAP, w - lw - PANE_GAP, h - th - PANE_GAP
 End Sub
 
 Private Sub SetPane(v As TView, ByVal x As Single, ByVal y As Single, ByVal w As Single, ByVal h As Single)
@@ -200,8 +200,8 @@ End Sub
 Private Function PaneAt(ByVal x As Single, ByVal y As Single) As Integer
     Dim k As Integer
     For k = 0 To 3
-        If x >= mPane(k).PaneX And x < mPane(k).PaneX + mPane(k).PaneW + SPLIT And _
-           y >= mPane(k).PaneY And y < mPane(k).PaneY + mPane(k).PaneH + SPLIT Then
+        If x >= mPane(k).PaneX And x < mPane(k).PaneX + mPane(k).PaneW + PANE_GAP And _
+           y >= mPane(k).PaneY And y < mPane(k).PaneY + mPane(k).PaneH + PANE_GAP Then
             PaneAt = k
             Exit Function
         End If
@@ -257,13 +257,13 @@ Private Sub DrawPaneFrames()
     Dim w As Single, h As Single, sx As Single, sy As Single, k As Integer
     w = picView.ScaleWidth: h = picView.ScaleHeight
     sx = mPane(1).PaneW: sy = mPane(1).PaneH
-    picView.Line (sx, 0)-(sx + SPLIT - 1, h), &HC0C0C0, BF
-    picView.Line (0, sy)-(w, sy + SPLIT - 1), &HC0C0C0, BF
+    picView.Line (sx, 0)-(sx + PANE_GAP - 1, h), &HC0C0C0, BF
+    picView.Line (0, sy)-(w, sy + PANE_GAP - 1), &HC0C0C0, BF
     picView.Line (sx, 0)-(sx, h), vbWhite
-    picView.Line (sx + SPLIT - 1, 0)-(sx + SPLIT - 1, h), &H808080
+    picView.Line (sx + PANE_GAP - 1, 0)-(sx + PANE_GAP - 1, h), &H808080
     picView.Line (0, sy)-(w, sy), vbWhite
-    picView.Line (0, sy + SPLIT - 1)-(w, sy + SPLIT - 1), &H808080
-    picView.Line (sx + 1, sy + 1)-(sx + SPLIT - 2, sy + SPLIT - 2), &HC0C0C0, BF
+    picView.Line (0, sy + PANE_GAP - 1)-(w, sy + PANE_GAP - 1), &H808080
+    picView.Line (sx + 1, sy + 1)-(sx + PANE_GAP - 2, sy + PANE_GAP - 2), &HC0C0C0, BF
     For k = 0 To 3
         TextAt picView, mPane(k).PaneX + 6, mPane(k).PaneY + 4, "*" & PaneName(k), &H800000
     Next k
