@@ -118,6 +118,8 @@ jobs:
           GH_TOKEN: ${{ github.token }}
         run: |
           cd dist-out
-          gh release create "$GITHUB_REF_NAME" --repo "$GITHUB_REPOSITORY" --title "SolidCraft 98 ${GITHUB_REF_NAME#v}" \
+          # a draft: the other editions are attached to it and every download is
+          # tried before it's published
+          gh release create "$GITHUB_REF_NAME" --repo "$GITHUB_REPOSITORY" --title "SolidCraft 98 ${GITHUB_REF_NAME#v}" --draft \
             --notes "Built by CI. SolidCraft 98 is a parody, not affiliated with or a replacement for SolidCraft. SHA-256 sums are in SHA256SUMS.txt." \
             *.zip *.img SHA256SUMS.txt
