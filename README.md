@@ -164,6 +164,8 @@ Tips:
   an edge in Front lines up with the same edge in Top and Right. Drag in the
   Isometric pane to orbit; dragging a flat view pans it, because it stays
   square to the part. Shaded shades all four, one after the other.
+
+![Four View: the Mounting Plate in Top, Isometric, Front and Right, shaded](docs/screenshots/four-view.png)
 - A hole goes on the extrude you've selected in the tree or the timeline,
   or on the last one if nothing is selected. A new sketch sits on the
   selected extrude too.
