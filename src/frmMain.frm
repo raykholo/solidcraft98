@@ -182,12 +182,17 @@ Begin VB.MDIForm frmMain
          Tag             =   "Shaded"
       End
       Begin VB.Menu mnuViewItem
-         Caption         =   "-"
+         Caption         =   "Four &View"
          Index           =   4
+         Tag             =   "FourView"
+      End
+      Begin VB.Menu mnuViewItem
+         Caption         =   "-"
+         Index           =   5
       End
       Begin VB.Menu mnuViewItem
          Caption         =   "&Turbo"
-         Index           =   5
+         Index           =   6
          Tag             =   "Turbo"
       End
    End
@@ -292,6 +297,7 @@ Private Sub BuildToolbar()
     ToolbarAdd "", ""
     ToolbarAdd "Orbit", "Isometric View (I). Drag in the viewport to orbit."
     ToolbarAdd "Shaded", "Shaded (S). Rendered in software, properly."
+    ToolbarAdd "FourView", "Four View. Front, Top, Right and Isometric, all at once."
     ToolbarAdd "ZoomFit", "Zoom to Fit (F)"
     ToolbarAdd "Regen", "Regenerate (F5)"
     ToolbarAdd "", ""
@@ -302,13 +308,19 @@ End Sub
 Public Sub TurboChanged()
     ToolbarSetChecked picToolbar, "Turbo", Turbo
     DrawLed picToolbar, ToolbarRight() + 6, LedDigits()
-    mnuViewItem(5).Checked = Turbo
+    mnuViewItem(6).Checked = Turbo
 End Sub
 
 ' The Shaded button stays pushed in while the view is shaded.
 Public Sub ShadedChanged()
     ToolbarSetChecked picToolbar, "Shaded", ViewShaded
     mnuViewItem(3).Checked = ViewShaded
+End Sub
+
+' And the Four View button while the parts are in four views.
+Public Sub FourViewChanged()
+    ToolbarSetChecked picToolbar, "FourView", ViewFour
+    mnuViewItem(4).Checked = ViewFour
 End Sub
 
 Private Sub BuildStatusBar()
