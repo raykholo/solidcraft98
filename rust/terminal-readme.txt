@@ -3,8 +3,12 @@ SolidCraft 98 in a terminal (Embedded Edition)
 
 The same program and the same .sc98 parts, drawn in any terminal.
 
-Linux:     ./sc98
-Windows:   sc98.exe   (in Windows Terminal, for the colours)
+Linux, macOS:  ./sc98
+Windows:       sc98.exe   (in Windows Terminal, for the colours)
+
+Or install it with one line, and then just type sc98:
+    curl -fsSL https://raykholo.github.io/solidcraft98/install.sh | sh
+    irm https://raykholo.github.io/solidcraft98/install.ps1 | iex      (Windows)
 
     sc98                               the Mounting Plate, to look at
     sc98 --new                         a new part
