@@ -87,8 +87,8 @@ curl -fsSL https://raykholo.github.io/solidcraft98/install.sh | sh     # Linux a
 irm https://raykholo.github.io/solidcraft98/install.ps1 | iex           # Windows, in PowerShell
 ```
 
-Then type `sc98`. It's for Linux (PC and Arm, one file for any distribution),
-macOS (Apple silicon and Intel) and 64-bit Windows, and it's on the
+Then type `sc98`. It's for Linux (PC, 64-bit Arm, and 32-bit Arm for every
+Raspberry Pi back to the first; one file for any distribution), macOS (Apple silicon and Intel) and 64-bit Windows, and it's on the
 [Releases page](../../releases) as `SolidCraft98-Terminal-<version>-<system>`
 too. Each installer checks the download's SHA-256 sum and says how to remove
 it again.

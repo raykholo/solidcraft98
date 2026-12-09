@@ -37,7 +37,8 @@ esac
 case "${SC98_ARCH:-$(uname -m)}" in
     x86_64 | amd64) arch=x86_64 ;;
     aarch64 | arm64) arch=arm64 ;;
-    *) die "there's no SolidCraft 98 terminal edition for $(uname -m) yet (only x86_64 and arm64)." ;;
+    armv6l | armv7l | armv8l | armhf) arch=armhf ;;   # 32-bit Raspberry Pi OS and other armhf systems
+    *) die "there's no SolidCraft 98 terminal edition for $(uname -m) yet (only x86_64, arm64 and 32-bit Arm)." ;;
 esac
 # a Terminal running under Rosetta says x86_64 on an Apple silicon Mac: use the native one
 if [ "$os" = macOS ] && [ -z "${SC98_ARCH:-}" ] && [ "$(sysctl -n sysctl.proc_translated 2>/dev/null || echo 0)" = 1 ]; then
