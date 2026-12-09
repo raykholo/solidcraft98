@@ -69,6 +69,8 @@ jobs:
         include:
           - { os: ubuntu-latest, target: x86_64-unknown-linux-musl, name: Linux-x86_64, exe: sc98 }
           - { os: ubuntu-24.04-arm, target: aarch64-unknown-linux-musl, name: Linux-arm64, exe: sc98 }
+          # 32-bit Raspberry Pi OS (and other armhf Linux): ARMv6 with hardware float runs on every Pi
+          - { os: ubuntu-latest, target: arm-unknown-linux-musleabihf, name: Linux-armhf, exe: sc98, cross: gcc-arm-linux-gnueabihf, run: "qemu-arm -cpu arm1176" }
           - { os: macos-latest, target: aarch64-apple-darwin, name: macOS-arm64, exe: sc98 }
           - { os: macos-15-intel, target: x86_64-apple-darwin, name: macOS-x86_64, exe: sc98 }
           - { os: windows-latest, target: x86_64-pc-windows-msvc, name: Windows-x86_64, exe: sc98.exe }
@@ -85,19 +87,21 @@ jobs:
           rustup default stable
       - name: musl
         if: runner.os == 'Linux'
-        run: sudo apt-get update -qq && sudo apt-get install -y -qq musl-tools
+        run: sudo apt-get update -qq && sudo apt-get install -y -qq musl-tools ${{ matrix.cross && format('{0} qemu-user', matrix.cross) || '' }}
       - name: Build
         shell: bash
         env:
           MACOSX_DEPLOYMENT_TARGET: "11.0"
+          CARGO_TARGET_ARM_UNKNOWN_LINUX_MUSLEABIHF_LINKER: arm-linux-gnueabihf-gcc
         run: cargo build --locked --release -p sc98-term-app --target ${{ matrix.target }} --manifest-path rust/Cargo.toml
       - name: It starts and draws its first screen
         shell: bash
         run: |
           B=rust/target/${{ matrix.target }}/release/sc98-term-app
           file "$B" || true
-          "$B" --help
-          "$B" --capture > first.ansi
+          R="${{ matrix.run }}"   # on a PC, the 32-bit Arm build runs in qemu as a Pi Zero's ARM1176
+          $R "$B" --help
+          $R "$B" --capture > first.ansi
           test "$(wc -c < first.ansi)" -gt 10000
       - name: Pack
         shell: bash
