@@ -1,0 +1,11 @@
+# Wine test image for the Windows version: Wine 8 (32-bit, for the VB6
+# program) on Debian 12, a virtual X screen, ImageMagick for screenshots and
+# xdotool. Build: podman build -t sc-wine tests/wine
+# Use: Xvfb :9 & DISPLAY=:9 wine explorer /desktop=sc98,1024x768 SolidCraft98.exe /REMOTE
+#      then drive it over the remote control on port 9898.
+FROM docker.io/library/debian:12
+ENV DEBIAN_FRONTEND=noninteractive WINEDEBUG=-all
+RUN dpkg --add-architecture i386 && apt-get update -qq \
+ && apt-get install -y -qq --no-install-recommends wine wine32 wine64 xvfb xauth imagemagick xdotool \
+      fonts-dejavu-core ca-certificates p7zip-full unzip > /dev/null \
+ && rm -rf /var/lib/apt/lists/* && wine --version
