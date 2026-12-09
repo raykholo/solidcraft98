@@ -8,8 +8,13 @@ name: Install test
 #         `version`).
 # draft:  this repo's installers, with the downloads of release `version`
 #         fetched first, so a release can be tried before it's published.
+#
+# Every Monday it also runs the public one-liners by itself, and opens an
+# issue (or adds to the open one) when any of them fails.
 
 on:
+  schedule:
+    - cron: "17 14 * * 1"    # Mondays; inputs are blank, which means public
   workflow_dispatch:
     inputs:
       mode:
@@ -23,6 +28,7 @@ on:
 
 permissions:
   contents: write     # a draft release's downloads can only be read with write access
+  issues: write       # the weekly run reports a broken one-liner
 
 env:
   SITE: https://raykholo.github.io/solidcraft98
@@ -146,3 +152,21 @@ jobs:
           if ("${{ inputs.mode }}" -eq 'draft') { Get-Content -Raw site\install.ps1 | Invoke-Expression }
           else { irm "$env:SITE/install.ps1" | iex }
           if (Test-Path (Join-Path $env:LOCALAPPDATA 'SolidCraft98')) { throw "still there" }
+
+  report:
+    name: Weekly report
+    if: github.event_name == 'schedule' && failure()
+    needs: [unix, distros, windows]
+    runs-on: ubuntu-latest
+    steps:
+      - name: Open or add to the issue
+        env: { GH_TOKEN: "${{ github.token }}" }
+        run: |
+          T="The one-line install failed its weekly test"
+          RUN="$GITHUB_SERVER_URL/$GITHUB_REPOSITORY/actions/runs/$GITHUB_RUN_ID"
+          N=$(gh issue list --repo "$GITHUB_REPOSITORY" --state open --search "\"$T\" in:title" --json number -q '.[0].number')
+          if [ -n "$N" ]; then
+            gh issue comment "$N" --repo "$GITHUB_REPOSITORY" --body "Failed again: $RUN"
+          else
+            gh issue create --repo "$GITHUB_REPOSITORY" --title "$T" --body "The public one-liners on https://raykholo.github.io/solidcraft98/ failed on at least one system this week: $RUN"
+          fi
