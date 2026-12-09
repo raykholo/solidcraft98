@@ -74,11 +74,16 @@ jobs:
           - { image: "fedora:latest", prep: "true", get: "curl -fsSL" }
           - { image: "alpine:latest", prep: "true", get: "wget -qO-" }
           - { image: "archlinux:latest", prep: "true", get: "curl -fsSL" }
-    name: Linux ${{ matrix.image }}
+          # 32-bit Raspberry Pi OS on a Pi Zero or Pi 1, and armhf Debian on a Pi 2 or 3, emulated
+          - { image: "balenalib/raspberry-pi-debian:bookworm", platform: linux/arm/v6, prep: "apt-get update -qq && apt-get install -y -qq curl ca-certificates > /dev/null", get: "curl -fsSL" }
+          - { image: "debian:stable-slim", platform: linux/arm/v7, prep: "apt-get update -qq && apt-get install -y -qq curl ca-certificates > /dev/null", get: "curl -fsSL" }
+    name: Linux ${{ matrix.image }} ${{ matrix.platform }}
     runs-on: ubuntu-latest
     timeout-minutes: 15
     steps:
       - uses: actions/checkout@v7
+      - uses: docker/setup-qemu-action@v3
+        if: matrix.platform
       - name: The draft's downloads
         if: inputs.mode == 'draft'
         env: { GH_TOKEN: "${{ github.token }}" }
@@ -93,9 +98,9 @@ jobs:
           ~/.local/bin/sc98 --capture > /tmp/first.ansi && test "$(wc -c < /tmp/first.ansi)" -gt 10000
           if [ -n "$I" ]; then $I --uninstall; else $GET "$SITE/install.sh" | sh -s -- --uninstall; fi
           test ! -e ~/.local/bin/sc98
-          echo "OK on $(. /etc/os-release; echo "$PRETTY_NAME")"
+          echo "OK on $(. /etc/os-release; echo "$PRETTY_NAME") $(uname -m)"
           EOF
-          docker run --rm -v "$PWD:/w" -e MODE="${{ inputs.mode }}" -e SITE -e SC98_VERSION="${{ inputs.version }}" \
+          docker run --rm ${{ matrix.platform && format('--platform {0}', matrix.platform) || '' }} -v "$PWD:/w" -e MODE="${{ inputs.mode }}" -e SITE -e SC98_VERSION="${{ inputs.version }}" \
             -e PREP="${{ matrix.prep }}" -e GET="${{ matrix.get }}" "${{ matrix.image }}" sh /w/t.sh
 
   windows:
