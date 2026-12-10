@@ -2,7 +2,9 @@
 """Check shipped English lists for a serial comma (heuristic, not a grammar parser).
 
 Only literals are checked in source files. Allow entries are reserved for verbatim
-third-party quotations, licences, and URLs: path: exact candidate text.
+third-party quotations, licences, and URLs: path: exact candidate text. A reviewed false
+positive (a two-item phrase or a clause, not a list) is path<TAB>fragment<TAB>reason, matched
+as a substring of the candidate.
 """
 import html
 import re
@@ -74,7 +76,9 @@ def missing(text):
 
 def main():
     allow_path = ROOT / 'tools/oxford-allow.txt'
-    allow = {s for s in allow_path.read_text().splitlines() if s and not s.startswith('#')}
+    lines = [s for s in allow_path.read_text().splitlines() if s and not s.startswith('#')]
+    allow = {s for s in lines if '\t' not in s}
+    reviewed = [s.split('\t')[:2] for s in lines if '\t' in s]
     hits = 0
     for path in sorted(ROOT.rglob('*')):
         p = path.relative_to(ROOT)
@@ -85,7 +89,8 @@ def main():
             text = re.sub(r"'(?:''|[^'])*'|//[^\n]*|\{[\s\S]*?\}|\(\*[\s\S]*?\*\)",
                           lambda m: m.group() if m.group().startswith("'") else '\n' * m.group().count('\n'), text)
         for line, candidate in candidates(p, text):
-            if missing(candidate) and f'{p.as_posix()}: {candidate}' not in allow:
+            if missing(candidate) and f'{p.as_posix()}: {candidate}' not in allow and not any(
+                    rp == p.as_posix() and frag in candidate for rp, frag in reviewed):
                 print(f'{p.as_posix()}:{line}: {candidate}')
                 hits += 1
     return bool(hits)

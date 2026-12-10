@@ -213,7 +213,7 @@ cargo fmt --all --check
 ```
 
 Seven checked-in little-endian RGB565 buffers cover the artwork, controls,
-number, and message dialogs, and depth/painter/wireframe views. Tests also
+number and message dialogs, and depth/painter/wireframe views. Tests also
 check clipping, palette conversion, short buffers, non-finite meshes,
 intersecting surfaces, menu dispatch, drawer controls, and all seven numeric
 fields in both layouts. Desktop tests decode and compare the two PNGs,
