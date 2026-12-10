@@ -109,7 +109,7 @@ limits so malformed inputs cannot exhaust the stack.
 
 Enable `import` for `sc98_core::import::open(bytes, fallback_title)`. It accepts
 plain JSON, stored ZIP entries, and Deflate-compressed `document.json` entries.
-It supports the reference's sketches, face placement, parameter expressions, and
+It supports the reference's sketches, face placement, parameter expressions and
 units, additive/cut extrudes, revolves, and drilled holes. Unsupported operations
 become Foreign features and return `ImportNotice`s; history overflow sets
 `ImportedPart::full`. ZIP lengths and CRCs are checked and document inflation is
