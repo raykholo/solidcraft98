@@ -2,7 +2,7 @@
 
 SolidCraft 98 1.2, ported to FreeBASIC. It runs on 64-bit PC Linux and on
 an original Raspberry Pi from 2014 (ARMv6, 512 MB). There's no toolkit:
-every window, menu and button is drawn by the program itself in the Windows
+every window, menu, and button is drawn by the program itself in the Windows
 98 style, in its own pixel font, so it looks the same on every machine.
 `.sc98` files are byte for byte the Windows version's, both ways.
 
@@ -13,7 +13,7 @@ a PC. Its `README.TXT` says what a Pi without a desktop needs.
 ## What's in it
 
 Everything the Windows version 1.2 does: parts with the feature tree,
-view and timeline; sketch, extrude, revolve, hole; edit and delete with
+view, and timeline; sketch, extrude, revolve, hole; edit and delete with
 dependents; wireframe and shaded views; Save and Open; opening SolidCraft
 designs; Export for Rapid Prototyping (.stl); several part windows
 (cascade, tile, minimise); Turbo and every egg (Cal, the floppies, DLL
@@ -25,7 +25,7 @@ README).
 |---|---|
 | `src/sc98.bas` | The program: includes the rest, in order |
 | `src/gfx.bas`, `font.bi`, `icons.bi` | Drawing straight into pixel memory; the pixel font and the icons |
-| `src/gui.bas`, `dialogs.bas` | Events, message boxes, the number dialog and the file dialog |
+| `src/gui.bas`, `dialogs.bas` | Events, message boxes, the number dialog, and the file dialog |
 | `src/app.bas`, `part.bas` | The main window and every command; part windows |
 | `src/model.bas`, `kernel.bas`, `mesh.bas`, `view.bas`, `shade.bas`, `stl.bas` | Features and the `.sc98` file, geometry, triangles, the view, shading, STL |
 | `src/expr.bas` | Arithmetic in number boxes |

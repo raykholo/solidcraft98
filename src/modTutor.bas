@@ -19,7 +19,7 @@ End Sub
 
 Private Sub LoadTopics()
     If mN Then Exit Sub
-    Topic "box cube block plate brick rectangle rectangular square slab", "A box, cube, block or plate: menu Sketch > Rectangle... (key r). Type the Width, key tab, the Height, key enter. Then menu Features > Extrude... (key e), type the thickness, key enter. A cube has all three the same.", "menu Sketch > Rectangle..."
+    Topic "box cube block plate brick rectangle rectangular square slab", "A box, cube, block, or plate: menu Sketch > Rectangle... (key r). Type the Width, key tab, the Height, key enter. Then menu Features > Extrude... (key e), type the thickness, key enter. A cube has all three the same.", "menu Sketch > Rectangle..."
     Topic "cylinder cylindrical rod disc disk circle shaft peg tube diameter", "A cylinder or disc: menu Sketch > Circle... (key c). Type the Radius, which is half the diameter, key enter. Then menu Features > Extrude... (key e), type the height, key enter.", "menu Sketch > Circle..."
     Topic "hole holes drill drilled bore through", "A hole: make the solid first. Then menu Features > Hole... (key h): Diameter, key tab, Depth (0 goes all the way through), key tab, Centre X, key tab, Centre Y, key enter. One hole each time. Centre X and Y are measured from the origin (0, 0), not from a corner.", "menu Features > Hole..."
     Topic "extrude extrusion solid thick thickness thicken pull", "Extrude makes the last sketch solid: menu Features > Extrude... (key e), type the depth, key enter.", "menu Features > Extrude..."
@@ -32,7 +32,7 @@ Private Sub LoadTopics()
     Topic "undo delete remove mistake back oops", "menu Edit > Undo Last Feature (key ctrl+z) takes off the last feature added. To delete any feature, click it in the timeline and key del.", ""
     Topic "save open new file export stl print", "menu File > Save (key ctrl+s), Open (key ctrl+o), New (key ctrl+n). menu File > Export for Rapid Prototyping... makes an STL file for a 3D printer.", ""
     Topic "view shade shaded look see iso isometric zoom rotate orbit fit", "key s shades the part (again for wireframe), key i is the isometric view, key f zooms to fit. Drag in the view to turn it.", ""
-    Topic "four front top right side views ortho orthographic quad pane panes drawing elevation plan", "menu View > Four View shows the Front, Top, Right and Isometric views at once, laid out like a drawing. Drag in the Isometric pane to turn it; dragging a flat view pans it. menu View > Four View again goes back to one view.", "menu View > Four View"
+    Topic "four front top right side views ortho orthographic quad pane panes drawing elevation plan", "menu View > Four View shows the Front, Top, Right, and Isometric views at once, laid out like a drawing. Drag in the Isometric pane to turn it; dragging a flat view pans it. menu View > Four View again goes back to one view.", "menu View > Four View"
     Topic "dialog field fields number numbers type typing tab enter ok cancel units", "In a dialog, the field with the focus is all selected, so typing replaces it. key tab goes to the next field, key enter is OK, key esc is Cancel. Numbers only: 20, not 20mm. Number boxes do sums: 80/2 is 40.", ""
     Topic "top stack stacked boss onto sit sits", "To put a sketch on top of a solid, set On feature # in the sketch dialog to the solid's number in the timeline's # column. It sits on that solid's top face.", ""
 End Sub

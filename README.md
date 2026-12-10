@@ -64,7 +64,7 @@ virtual machine) and run `A:\SC98.EXE`.
 
 ## Other editions
 
-The same program, the same features and the same `.sc98` files, byte for
+The same program, the same features, and the same `.sc98` files, byte for
 byte, in two more languages from the period (or near enough). Both are on the
 [Releases page](../../releases) next to the Windows version. The remote
 control is in the Linux and Pi one too, but not yet in the Delphi Edition.
@@ -75,7 +75,7 @@ control is in the Linux and Pi one too, but not yet in the Delphi Edition.
 | [Linux and Raspberry Pi](freebasic/) | Linux, and a Raspberry Pi from 2014 (ARMv6) | FreeBASIC, every pixel drawn by hand | `SolidCraft98-Linux-1.2.tar.gz` |
 
 The [Embedded Edition](rust/) brings SolidCraft 98 to a terminal: sketch,
-extrude, revolve, drill, edit, save parts and export STL, with the classic
+extrude, revolve, drill, edit, save parts, and export STL, with the classic
 640 × 480 desktop or a compact 320 × 240 screen. One line installs it,
 no administrator rights needed:
 
@@ -120,12 +120,12 @@ browser.
   app by accident.
 - A feature tree on the left and a timeline along the bottom.
 - A viewport, wireframe or shaded. It starts isometric, looking at the
-  front, right and top. Drag with the left button to orbit and the right
+  front, right, and top. Drag with the left button to orbit and the right
   button to pan; `+` and `-` zoom. S shades it, slowly.
-- View > Four View splits it into Front, Top, Right and Isometric, laid
+- View > Four View splits it into Front, Top, Right, and Isometric, laid
   out like a drawing.
 - Commands: Sketch Rectangle (with rounded corners), Sketch Circle,
-  Extrude, Revolve, and Hole. Plus Undo, Zoom to Fit and Regenerate.
+  Extrude, Revolve, and Hole. Plus Undo, Zoom to Fit, and Regenerate.
 - It's parametric. Double-click any feature to change its numbers, and
   whatever is built on it follows. Del deletes a feature (and, after
   asking, anything built on it).
@@ -176,13 +176,13 @@ Tips:
 - Drag in the view with the left button to orbit, the right button to pan.
   I puts it back to isometric; F fits it to the window.
 - **View > Four View** (the four-pane button on the toolbar) shows Front,
-  Top and Right with the Isometric in the fourth corner, third-angle, the
+  Top, and Right with the Isometric in the fourth corner, third-angle, the
   way a drawing is laid out. The three flat views share one scale, so
   an edge in Front lines up with the same edge in Top and Right. Drag in the
   Isometric pane to orbit; dragging a flat view pans it, because it stays
   square to the part. Shaded shades all four, one after the other.
 
-![Four View: the Mounting Plate in Top, Isometric, Front and Right, shaded](docs/screenshots/four-view.png)
+![Four View: the Mounting Plate in Top, Isometric, Front, and Right, shaded](docs/screenshots/four-view.png)
 - A hole goes on the extrude you've selected in the tree or the timeline,
   or on the last one if nothing is selected. A new sketch sits on the
   selected extrude too.
@@ -281,7 +281,7 @@ Either way:
   counter, an animated "under construction" GIF and a picture of the part.
 
 Every one of these is only drawn on screen. Nothing touches system files,
-the clock or a disk drive, and no design is ever lost.
+the clock, or a disk drive, and no design is ever lost.
 
 ![A fatal exception, when dividing by zero with Turbo on](docs/screenshots/turbo-fatal-exception.png)
 
@@ -313,7 +313,7 @@ In 1999 the Extrude logic would have lived in `cmdExtrude_Click`, been
 copy-pasted into `mnuExtrude_Click` and again into `Form_KeyDown`, and the
 three copies would have drifted apart by the second release.
 
-Here the joke stays in this paragraph. The toolbar, the menus and the
+Here the joke stays in this paragraph. The toolbar, the menus, and the
 keyboard all call `RunCommand "Extrude"` in `modCommands.bas`, and there is
 one copy of each command.
 
@@ -326,7 +326,7 @@ reader does, and ends each answer with a line holding only a `.`.
 
 ```
 look                    what's on the screen
-click <name>            a button, menu, field, toolbar button or feature
+click <name>            a button, menu, field, toolbar button, or feature
 doubleclick <name>      a feature in the timeline: edit it
 rightclick <name>
 menu <Menu> > <Item>    e.g. menu Features > Extrude...
@@ -366,7 +366,7 @@ has the rest.
 ## Source
 
 The source is plain VB6 text: `src/SolidCraft98.vbp` plus `.frm` and `.bas`
-files. There are no `.frx` files: the icons, the logo and the splash are
+files. There are no `.frx` files: the icons, the logo, and the splash are
 drawn at startup.
 
 | File | What it does |
@@ -376,7 +376,7 @@ drawn at startup.
 | `frmParams.frm` | The one dialog every command uses for its numbers |
 | `frmAbout.frm`, `frmSplash.frm` | About box and splash |
 | `modCommands.bas` | Every command, once |
-| `modModel.bas` | The design `Type`, the feature list, Save and Open |
+| `modModel.bas` | The design `Type`, the feature list, Save, and Open |
 | `modKernel.bas` | Turns features into edges (the "geometry kernel") |
 | `modView.bas` | Projection, orbit, wireframe drawing |
 | `modMesh.bas` | Turns the part into closed triangle meshes |
