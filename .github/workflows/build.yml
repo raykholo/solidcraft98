@@ -27,6 +27,11 @@ jobs:
         with:
           python-version: "3.12"
 
+      - name: Check serial commas
+        run: |
+          python tools/test_oxford.py
+          python tools/oxford-check.py
+
       - name: Get twinBASIC and UPX
         shell: pwsh
         run: |

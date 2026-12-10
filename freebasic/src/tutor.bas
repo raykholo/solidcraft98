@@ -16,7 +16,7 @@ End Sub
 
 Sub LoadTopics()
     If TopicN Then Exit Sub
-    TutorTopic "box cube block plate brick rectangle rectangular square slab", "A box, cube, block or plate: menu Sketch > Rectangle... (key r). Type the Width, key tab, the Height, key enter. Then menu Features > Extrude... (key e), type the thickness, key enter. A cube has all three the same.", "menu Sketch > Rectangle..."
+    TutorTopic "box cube block plate brick rectangle rectangular square slab", "A box, cube, block, or plate: menu Sketch > Rectangle... (key r). Type the Width, key tab, the Height, key enter. Then menu Features > Extrude... (key e), type the thickness, key enter. A cube has all three the same.", "menu Sketch > Rectangle..."
     TutorTopic "cylinder cylindrical rod disc disk circle shaft peg tube diameter", "A cylinder or disc: menu Sketch > Circle... (key c). Type the Radius, which is half the diameter, key enter. Then menu Features > Extrude... (key e), type the height, key enter.", "menu Sketch > Circle..."
     TutorTopic "hole holes drill drilled bore through", "A hole: make the solid first. Then menu Features > Hole... (key h): Diameter, key tab, Depth (0 goes all the way through), key tab, Centre X, key tab, Centre Y, key enter. One hole each time. Centre X and Y are measured from the origin (0, 0), not from a corner.", "menu Features > Hole..."
     TutorTopic "extrude extrusion solid thick thickness thicken pull", "Extrude makes the last sketch solid: menu Features > Extrude... (key e), type the depth, key enter.", "menu Features > Extrude..."

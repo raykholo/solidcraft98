@@ -1,0 +1,2 @@
+# Verbatim third-party quotations, licence text, and URLs only.
+# Format: path: exact candidate text

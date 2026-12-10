@@ -5,7 +5,7 @@ Measured on an AMD Ryzen 7 3700X PC with Rust 1.90.0.
 
 Release (`opt-level = "z"`, LTO, one codegen unit), 320 × 240, a cylinder
 with 100 top triangles and 200 wall triangles. Mean of 120 fixed-view
-frames after one warm-up, excluding allocation, PNG encoding and window
+frames after one warm-up, excluding allocation, PNG encoding, and window
 presentation. Buffers are reused. This is a host CPU guide, not an MCU
 performance claim.
 
@@ -34,9 +34,9 @@ this session, and both cross-builds subsequently passed.
 
 The archive includes compiler metadata and bitcode, so its size is not a
 flash requirement. The linked probe retains both layouts, both framebuffer
-formats, wireframe and painter shading, and input/widgets. It supplies its
+formats, wireframe, and painter shading, and input/widgets. It supplies its
 large buffers on the stack; these are not represented by BSS. It has no
-board startup, linker memory map or display driver. Actual firmware size
+board startup, linker memory map, or display driver. Actual firmware size
 and RAM use depend on retained features and caller-owned buffers.
 
 ## Checks
