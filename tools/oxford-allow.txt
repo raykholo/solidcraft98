@@ -1,0 +1,5 @@
+# Verbatim third-party quotations, licence text, and URLs only.
+# Format: path: exact candidate text
+rust/README.md	controls, number and message dialogs	Two-item phrase: "number and message dialogs" is one item of the list
+rust/docs/validation.md	formats, wireframe and painter shading	Two-item phrase: "wireframe and painter shading" is one item of the list
+rust/sc98-core/README.md	expressions and units, additive	Two-item phrase: "parameter expressions and units" is one item of the list

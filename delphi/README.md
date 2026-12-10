@@ -64,6 +64,6 @@ The images are made from `containers/` with `containers/build.sh`
 The screen tests run the program on a virtual screen and leave screenshots
 in `tests/out`: `ui-basic` (a box with a hole, shaded), `ui-turbo` (type
 mismatches, the blue screen, the solver), `ui-about` (WIN98, DELPHI, DLL
-Hell, cascade and tile), `ui-files` (save, open, import, STL, Publish,
+Hell, cascade, and tile), `ui-files` (save, open, import, STL, Publish,
 the floppy, quitting), `ui-misc` (edit, delete, revolve, undo, Konami;
 run with `--y2ktest` and wait a minute for Y2K).

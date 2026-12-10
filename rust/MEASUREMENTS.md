@@ -1,7 +1,7 @@
 # Terminal transport measurements
 
 Measured 2026-11-12 using rustc 1.98.0 (88d9e12ae), release `opt-level="z"`,
-LTO, one codegen unit, aborting panics and stripped output. Builds, tests and
+LTO, one codegen unit, aborting panics, and stripped output. Builds, tests, and
 clippy ran in the release configuration.
 The release demo's `--measure` mode counts bytes using the actual encoder.
 
@@ -11,13 +11,13 @@ The release demo's `--measure` mode counts bytes using the actual encoder.
 is 160x120 RGB pixels; the wireframe framebuffer is 320x240. The cube starts
 at 0.4 radians; each rotation step advances 0.03 radians. A typical step is
 the arithmetic mean of 60 consecutive diffed steps (0.43 through 2.2 radians).
-Full frames include reset, clear, cursor positioning, colour changes and
+Full frames include reset, clear, cursor positioning, colour changes, and
 UTF-8 glyphs. One-time terminal/mouse setup and size probes are excluded.
 An unchanged frame emits **0 bytes**.
 
 Times below are transmission minima: 1 MB/s means 1,000,000 payload bytes/s;
 115200 baud assumes 8N1, ten serial bits/byte, or 11,520 bytes/s. They exclude
-rendering, terminal parsing, USB/driver overhead and transport stalls.
+rendering, terminal parsing, USB/driver overhead, and transport stalls.
 
 | Mode | Palette | Cube full bytes | Rotation mean bytes | 1 MB/s full / step | 115200 full / step |
 |---|---|---:|---:|---:|---:|
@@ -54,7 +54,7 @@ The mean is fractional because individual frames have different byte counts.
 Target: `riscv32imc-unknown-none-elf`, release profile above. Both the library
 and the linked `term_size_probe` example cross-build successfully. The probe uses
 both display modes, every palette, RGB565, filtering, diffing, resizing,
-Ctrl-L handling and the input decoder, retained through `core::hint::black_box`.
+Ctrl-L handling, and the input decoder, retained through `core::hint::black_box`.
 
 | Artifact / section | Bytes |
 |---|---:|
@@ -68,7 +68,7 @@ Ctrl-L handling and the input decoder, retained through `core::hint::black_box`.
 
 The `.rlib` includes Rust metadata and LTO IR, so it is not the flash cost.
 The 7,878-byte linked fixture is a reproducible approximation of retained
-transport code; board startup, serial driver and final monomorphizations can
+transport code; board startup, serial driver, and final monomorphizations can
 change the result. Its previous-cell buffer is stack storage, not `.bss`:
 **115,200 bytes for 160x60**, plus framebuffer storage and working stack.
 The library borrows this buffer, letting real firmware place it appropriately.
@@ -84,18 +84,18 @@ section and file sizes. No hardware timing or USB throughput was measured.
   **14 passed**. Includes golden streams in both modes/all palettes, individual
   dot placement, diff/attribute suppression, retry after write failures,
   Ctrl-L/resize/configuration, scaling, input sequence/read-split coverage,
-  mouse buttons/modifiers/drag/wheel and malformed input recovery.
+  mouse buttons/modifiers/drag/wheel, and malformed input recovery.
 - `cargo test --manifest-path rust/Cargo.toml -p sc98-term-demo --test scene`:
   **2 passed**. Repeatable test pattern/cube and rotating diff behaviour.
 - Both crates' targeted `cargo clippy --all-targets -- -D warnings`: **passed**;
   the library check also enables all features to include the size example.
 - `cargo fmt --manifest-path rust/Cargo.toml --all --check` and
   `git diff --check`: **passed**.
-- Queued release demo build, RISC-V library and linked probe builds: **passed**.
+- Queued release demo build, RISC-V library, and linked probe builds: **passed**.
 - PTY smoke test: **6 configurations passed** (shaded, wireframe, 256 colours,
-  16 colours, box filter and test pattern). Checks raw mode, split size probe,
-  Ctrl-L, resize, mode changes, mouse reports, Ctrl-Q, exit sequences and exact
+  16 colours, box filter, and test pattern). Checks raw mode, split size probe,
+  Ctrl-L, resize, mode changes, mouse reports, Ctrl-Q, exit sequences, and exact
   restoration of the original termios settings.
 
-CI runs the full workspace, formatting, clippy, the RISC-V release builds and
+CI runs the full workspace, formatting, clippy, the RISC-V release builds, and
 these byte measurements on every push.

@@ -7,7 +7,7 @@ What's been done, and what might happen. Nothing below "Done" is a promise.
 - **1.1:** Export for Rapid Prototyping (`.stl`), so parts can be 3D-printed;
   and a shaded view, slow on purpose (slower still with Turbo on).
 - **Editions:** the [Delphi Edition](delphi/) in Object Pascal, for Windows,
-  Linux and the Raspberry Pi; and a [FreeBASIC version](freebasic/) for Linux
+  Linux, and the Raspberry Pi; and a [FreeBASIC version](freebasic/) for Linux
   and the original Raspberry Pi.
 
 ## Planned

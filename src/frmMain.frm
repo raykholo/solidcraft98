@@ -297,7 +297,7 @@ Private Sub BuildToolbar()
     ToolbarAdd "", ""
     ToolbarAdd "Orbit", "Isometric View (I). Drag in the viewport to orbit."
     ToolbarAdd "Shaded", "Shaded (S). Rendered in software, properly."
-    ToolbarAdd "FourView", "Four View. Front, Top, Right and Isometric, all at once."
+    ToolbarAdd "FourView", "Four View. Front, Top, Right, and Isometric, all at once."
     ToolbarAdd "ZoomFit", "Zoom to Fit (F)"
     ToolbarAdd "Regen", "Regenerate (F5)"
     ToolbarAdd "", ""

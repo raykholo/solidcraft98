@@ -599,7 +599,7 @@ Private Function PictureReadOut(f As Form) As String
     Case "frmSetup"
         PictureReadOut = frmSetup.ReadOut()
     Case "frmCredits"
-        PictureReadOut = "A demo-scene credits screen: stars, copper bars and scrolling text. A click or a key closes it."
+        PictureReadOut = "A demo-scene credits screen: stars, copper bars, and scrolling text. A click or a key closes it."
     Case "frmAbout"
         PictureReadOut = "A picture: the SolidCraft 98 logo, a block with a hole in it."
     Case "frmFloppy"

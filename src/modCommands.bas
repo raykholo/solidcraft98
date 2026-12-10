@@ -234,7 +234,7 @@ Private Sub CmdFourView()
     ViewFour = Not ViewFour
     frmMain.FourViewChanged
     If ViewFour Then
-        frmMain.SetStatus "Four View: Front, Top, Right and Isometric. Orbit in the Isometric view."
+        frmMain.SetStatus "Four View: Front, Top, Right, and Isometric. Orbit in the Isometric view."
     Else
         frmMain.SetStatus "Single view."
     End If
