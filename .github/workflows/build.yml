@@ -80,7 +80,7 @@ jobs:
 
       - name: Release zip and floppy image
         run: |
-          sudo apt-get install -y -qq mtools dosfstools zip > /dev/null
+          sudo apt-get update -qq && sudo apt-get install -y -qq mtools dosfstools zip > /dev/null
           if [[ "$GITHUB_REF" == refs/tags/v* ]]; then VER="${GITHUB_REF_NAME#v}"; else VER="dev-${GITHUB_SHA::7}"; fi
           echo "VER=$VER" >> "$GITHUB_ENV"
           mkdir -p dist-out
