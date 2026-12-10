@@ -207,7 +207,7 @@ begin
   AddItem(m, '&Hole...', 'Hole', ShortCut(VK_H, []), 'Drill a hole in the top face.');
 
   m := AddItem(FMenu.Items, '&View', '');
-  AddItem(m, '&Isometric', 'ViewIso', ShortCut(VK_I, []), 'Look at the front, right and top.');
+  AddItem(m, '&Isometric', 'ViewIso', ShortCut(VK_I, []), 'Look at the front, right, and top.');
   AddItem(m, 'Zoom to &Fit', 'ZoomFit', ShortCut(VK_F, []), 'Fit the part in the window.');
   AddItem(m, '&Regenerate', 'Regen', ShortCut(VK_F5, []), 'Rebuild the part.');
   FShadedItem := AddItem(m, '&Shaded', 'Shaded', ShortCut(VK_S, []), 'Rendered in software, properly.');
@@ -223,7 +223,7 @@ begin
   m := AddItem(FMenu.Items, '&Help', '');
   AddItem(m, '&Contents', 'Help', ShortCut(VK_F1, []), 'Help.');
   AddItem(m, '-', '');
-  AddItem(m, '&About SolidCraft 98...', 'About', 0, 'Version, licence and memory.');
+  AddItem(m, '&About SolidCraft 98...', 'About', 0, 'Version, licence, and memory.');
 end;
 
 procedure TMainForm.ItemClick(Sender: TObject);

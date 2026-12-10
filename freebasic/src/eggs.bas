@@ -394,7 +394,7 @@ Function CreditsMouse(ByVal dp As Any Ptr, ByRef ev As UIEvent) As Boolean
 End Function
 
 Function CreditsReadOut(ByVal dp As Any Ptr) As String
-    Return "A demo-scene credits screen: stars, copper bars and scrolling text. A click or a key closes it."
+    Return "A demo-scene credits screen: stars, copper bars, and scrolling text. A click or a key closes it."
 End Function
 
 Sub ShowCredits()

@@ -11,7 +11,7 @@ adapter, not DemoPart. No board was flashed.
 - Decoded keys/mouse, menu/toolbar dispatch, orbit/pan/zoom, shaded/wireframe.
 - New part or bundled Mounting Plate, `.sc98` load/save by name.
 - Rectangle/circle sketches, placement on a selected extrude, extrude,
-  revolve, hole, editing every parameter and deletion with descendants.
+  revolve, hole, editing every parameter, and deletion with descendants.
 - Arithmetic in number boxes, reference/containment/dimension checks.
 - Binary STL export at the core's 64-segment resolution; display meshes use
   16 segments and reference wire edges use 32. Omitted-body mesh warnings
@@ -20,20 +20,20 @@ adapter, not DemoPart. No board was flashed.
   framebuffer and the terminal encoder sends no bytes for unchanged cells.
 
 This is a single-document app. New/Close/Exit discard unsaved changes. Floppy,
-Publish and Window menu entries retain messages/status rather than the
-reference's floppy show, web page output or multiple windows. The separate
+Publish, and Window menu entries retain messages/status rather than the
+reference's floppy show, web page output, or multiple windows. The separate
 `sc98-desktop` and `sc98-term-demo` previews remain available.
 
 ## Verification
 
 The shared app integration test file passes all 12 tests, including byte-exact
 scripted STL, sample STL, save/open, all menu commands, edits/deletion, mouse
-scaling, RGB332 and unchanged-frame diffing. The pixel graphics file passes
+scaling, RGB332, and unchanged-frame diffing. The pixel graphics file passes
 all 8 tests, including its existing goldens. Current-directory storage passes
 its test; both firmware runner tests pass, including transport-error cleanup.
 Clippy passes for all four changed crates with warnings denied. Workspace
 format checking passes. The PC release build passes, and a real Unix PTY smoke
-test checks probe handling, rectangle/extrude, save/STL, quit and exact termios
+test checks probe handling, rectangle/extrude, save/STL, quit, and exact termios
 restoration. [The terminal capture](docs/terminal-app.png) is reconstructed from
 the executable's actual ANSI output; its colour/cursor/PNG helper also passes a
 small independent pixel/CRC check. Linked firmware sizes are recorded below.
@@ -88,7 +88,7 @@ on the host (64 allocated records: 6,656 bytes, plus strings); the expected
 the sample has 512/992/1,952 core triangles.
 
 The remaining 115,200 bytes inside the firmware heap must accommodate model
-records/strings, cached display triangles/edges, painter indices, file data
+records/strings, cached display triangles/edges, painter indices, file data,
 and temporary meshes. There is no depth buffer. The 64-record core model
 allocates all records even for a new part. Export drops the display cache
 before building its double-precision 64-segment mesh, then restores the
@@ -104,7 +104,7 @@ configuration; it is not silently assumed here.
 
 For the other reference samples, the core's validated converted fixtures give
 these STL-stage estimates. This counts triangle records and output bytes, not
-scratch vectors, strings, framebuffer or terminal storage. The 32-bit estimate
+scratch vectors, strings, framebuffer, or terminal storage. The 32-bit estimate
 uses a 128-byte core triangle layout; the measured 64-bit layout is 136 bytes.
 The app currently opens native `.sc98`; `.solidcraft` import is not exposed.
 
@@ -118,7 +118,7 @@ The app currently opens native `.sc98`; `.solidcraft` import is not exposed.
 ## Hardware and size status
 
 Measured on 2026-11-12 with **stable rustc 1.98.0** (88d9e12ae), release
-`opt-level = "z"`, LTO, one codegen unit, panic abort and stripping:
+`opt-level = "z"`, LTO, one codegen unit, panic abort, and stripping:
 
 | Linked C3 image measure | Bytes | Fraction of a 1,474,560-byte floppy |
 |---|---:|---:|
@@ -145,7 +145,7 @@ The linker also reports `.rwdata_dummy` (1,960) and `.text_dummy` (130,840),
 both NOBITS address-space reservations, plus non-loadable `.eh_frame` (14,188),
 `.comment` (139) and `.riscv.attributes` (54). They must not be added to the
 flash payload. The raw `size -A` total, 588,053, includes these reservations
-and BSS and therefore is not flash usage. IRAM code, data and BSS reserve
+and BSS and therefore is not flash usage. IRAM code, data, and BSS reserve
 approximately **309,624 bytes of physical SRAM**, counting the IRAM/DRAM alias
 reservation once; stack headroom and hardware high-water usage are unmeasured.
 The app framebuffer/model/diff buffers are allocated inside the reserved heap,

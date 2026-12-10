@@ -1,7 +1,7 @@
 # SolidCraft 98: Embedded Edition
 
 The fourth edition of SolidCraft 98: a complete workshop in your terminal. The same features and the same
-`.sc98` files, byte for byte, as the Windows, Delphi and Linux editions, on a small `no_std` core that fits a
+`.sc98` files, byte for byte, as the Windows, Delphi, and Linux editions, on a small `no_std` core that fits a
 microcontroller, with a desktop window for trying it out and a screen that is any terminal over a USB cable.
 
 ![The classic 640 × 480 desktop](docs/desktop-640x480.png)
@@ -13,7 +13,7 @@ microcontroller, with a desktop window for trying it out and a screen that is an
 | `sc98-pixels` | The Windows 98 look drawn by hand into a framebuffer: font, icons, widgets, the 3D view (wireframe and shaded). `no_std`. |
 | `sc98-desktop` | A desktop window showing the classic 640 × 480 or compact 320 × 240 layout. |
 | `sc98-term` | The screen as ANSI terminal output (half-blocks for shaded, Braille dots for wireframe), only changed cells sent, keys and mouse back. `no_std`. |
-| `sc98-app` | The program: real parts, commands, parameter dialogs, save/open and STL export. `no_std` + `alloc`. |
+| `sc98-app` | The program: real parts, commands, parameter dialogs, save/open, and STL export. `no_std` + `alloc`. |
 | `sc98-term-app` | SolidCraft 98 in a PC terminal, with files in the current directory. |
 | `sc98-esp32` | The same program over USB serial or UART, with a volatile RAM file store. |
 | `sc98-term-demo` | The terminal screen in a PC terminal, no microcontroller needed. |
@@ -40,7 +40,7 @@ coloured desktop; S changes the model's rendering, while the terminal encoder
 continues to send only changed cells. There is no rotating demo scene.
 
 Ctrl-N starts a new part, R sketches a rectangle, C a circle, E extrudes,
-V revolves and H drills a hole. New sketches use the selected extrude's top
+V revolves, and H drills a hole. New sketches use the selected extrude's top
 face; holes use that face or the last extrude. Up/Down selects a feature,
 Enter edits all its numbers and Del deletes it. Deleting a feature with
 children asks for confirmation: Enter accepts, Escape cancels. Ctrl-Z removes
@@ -57,9 +57,9 @@ Rapid Prototyping ask for a file name. Backspace edits the name, Enter accepts
 and Escape cancels. Files live in the current directory; file names can include
 subdirectories within it. Existing files with the same name are replaced.
 An optional `.sc98` argument opens that file at startup. Ctrl-Q or File > Exit
-restores the terminal. New, Close and Exit discard unsaved changes; save first.
-The Floppy, Publish and Window menu entries show period messages or single-part
-status; floppy simulation, web publication and multiple documents are not present.
+restores the terminal. New, Close, and Exit discard unsaved changes; save first.
+The Floppy, Publish, and Window menu entries show period messages or single-part
+status; floppy simulation, web publication, and multiple documents are not present.
 
 Capture a reproducible ANSI first frame without raw mode:
 
@@ -78,7 +78,7 @@ and refuses meshes with omitted-body warnings.
 ## ESP32 terminal
 
 The firmware runs the same compact program with an 160 × 60-cell terminal limit,
-a new part at startup and 32 KiB of file contents in RAM. Save/Open work during
+a new part at startup, and 32 KiB of file contents in RAM. Save/Open work during
 that session; reset loses the files. USB serial is the entire terminal byte
 stream, including keys and mouse. Disable local echo in the terminal emulator.
 No board is required for `sc98-term-app` above.
@@ -134,25 +134,25 @@ cargo run -p sc98-desktop --release -- --compact --painter --indexed
 
 Drag with the left mouse button to orbit; right-drag to pan. The wheel,
 `+` and `-` zoom. `S` switches shaded/wireframe, `I` restores isometric,
-`F` fits the part. Click menus or use Alt+F/E/S/T/V/W/H, arrows and Enter.
+`F` fits the part. Click menus or use Alt+F/E/S/T/V/W/H, arrows, and Enter.
 `Tab` opens the compact Tools / Features drawer; Escape closes it. Up/Down
 select a feature; Enter opens its number dialog. Number dialogs accept
-numeric input, Backspace, Tab, Enter and Escape. Large compact dialogs have
+numeric input, Backspace, Tab, Enter, and Escape. Large compact dialogs have
 three fields per page; **More fields >** and Tab reach every field.
 
 The demo uses a small mounting plate with a rectangular boss. Modelling,
-file operations and feature editing await the `sc98-core` adapter; the UI
+file operations, and feature editing await the `sc98-core` adapter; the UI
 returns commands and accepted parameters to its host. The current demo
 neither reads nor writes designs. Its File commands display a message box.
 
 ## Pixels: drawing and integration
 
 `sc98-pixels` is `no_std`, forbids unsafe code, and uses no heap. Its only
-dependency is `libm`. Font widths, all 256 glyphs and all 17 icons are const
+dependency is `libm`. Font widths, all 256 glyphs, and all 17 icons are const
 ports of the FreeBASIC artwork, reproduced by `python3 tools/port-art.py`.
 The Windows Standard colours, six bevel styles, dotted tree connectors,
 title gradients, menus, toolbar, MHz display, buttons, tree, timeline,
-status bar, message boxes and number dialogs follow the FreeBASIC edition.
+status bar, message boxes, and number dialogs follow the FreeBASIC edition.
 RGB565 quantization and the compact arrangement necessarily change some
 pixels; these goldens establish this port's baseline, not cross-language
 pixel equivalence.
@@ -176,16 +176,16 @@ No unsafe framebuffer boundary is needed for these memory backends.
 `App::new(layout, part)`, `App::event` and `App::render` share layout and hit
 testing between hosts. `Action::Command` identifies commands and
 `Action::Parameters` carries the accepted numeric fields. The host owns
-model mutation, file dialogs and expression evaluation. Window decorations
-are drawn; OS-style MDI dragging, resizing and multiple documents are outside
+model mutation, file dialogs, and expression evaluation. Window decorations
+are drawn; OS-style MDI dragging, resizing, and multiple documents are outside
 this demo. `sc98-desktop` uses minifb's X11 backend and a persistent buffer;
 no toolkit paints any controls.
 
 The view uses the reference orthographic projection (135° yaw, 35.264°
-pitch), 10 mm grid, axis triad and viewer-relative flat lighting. Select
+pitch), 10 mm grid, axis triad, and viewer-relative flat lighting. Select
 `Visibility::Depth` for interpolated per-pixel depth plus face IDs, or
 `Visibility::Painter` for centroid sorting without a depth buffer. Painter
-sorting is approximate for intersecting triangles. Degenerate, non-finite
+sorting is approximate for intersecting triangles. Degenerate, non-finite,
 and extreme projected triangles are skipped. Wireframe needs no scratch
 memory. Caller-owned scratch requirements are:
 
@@ -213,9 +213,9 @@ cargo fmt --all --check
 ```
 
 Seven checked-in little-endian RGB565 buffers cover the artwork, controls,
-number and message dialogs, and depth/painter/wireframe views. Tests also
+number, and message dialogs, and depth/painter/wireframe views. Tests also
 check clipping, palette conversion, short buffers, non-finite meshes,
-intersecting surfaces, menu dispatch, drawer controls and all seven numeric
+intersecting surfaces, menu dispatch, drawer controls, and all seven numeric
 fields in both layouts. Desktop tests decode and compare the two PNGs,
 exercise modal/drawer rendering and indexed output, and time a distinct
 300-triangle cylinder (100 top triangles and 200 wall triangles).
@@ -272,7 +272,7 @@ True colour and nearest-neighbour sampling are the defaults. `--measure`
 prints deterministic byte counts without entering raw mode. It measures both
 display modes and all three colour choices.
 
-Ctrl-Q exits and restores the screen, cursor, mouse modes, wrapping and raw
+Ctrl-Q exits and restores the screen, cursor, mouse modes, wrapping, and raw
 mode. S switches shading, P switches the test card, B switches filtering,
 Space pauses, Left/Right turns the cube, mouse drag turns it and the wheel
 zooms. Ctrl-L redraws. Native size changes are polled every 250 ms; startup
@@ -281,7 +281,7 @@ also sends a cursor-position probe. The demo supports up to 320x120 cells.
 ## Terminal screen: board integration
 
 `sc98-term` is `no_std`, has no dependencies and uses no allocation or unsafe
-code. Supply a tightly packed framebuffer slice, dimensions and a `Write`
+code. Supply a tightly packed framebuffer slice, dimensions, and a `Write`
 adapter whose `write_all` sends every byte or returns an error. A slice of
 `u16` is RGB565; `Rgb` is RGB888; `Palette16` indexes the conventional ANSI
 palette. Implement the small `Pixel` trait for another pixel representation
@@ -309,7 +309,7 @@ fn picture<W: Write>(serial: &mut W, pixels: &[u16; 8]) -> Result<(), W::Error> 
 
 Send `ENTER` once and `EXIT` on exit, including error exits. These enter an
 alternate screen, hide the cursor, disable wrapping (including at the bottom
-right), and enable mouse modes 1000, 1002 and 1006. They restore those modes
+right), and enable mouse modes 1000, 1002, and 1006. They restore those modes
 on exit. They assume the usual initial state: mouse off, cursor visible,
 wrapping on. Buffer small writes in the serial adapter if that is cheaper
 than sending them individually. After a transport error the encoder marks
@@ -321,7 +321,7 @@ to `Encoder::handle_event`. If no reply arrives, use `Size::default()`:
 state. Allocate a larger buffer if larger terminals are supported; a rejected
 resize leaves the old dimensions intact. `handle_event` also handles Ctrl-L.
 Use `redraw()` after any external screen writes or reconnect, and `configure()`
-to change display mode, palette or sampling.
+to change display mode, palette, or sampling.
 
 `Decoder::feed` accepts arbitrary fragments, including UTF-8. It calls a
 callback for each event, so no event queue is allocated. Escape is inherently
@@ -376,7 +376,7 @@ cargo fmt --manifest-path rust/Cargo.toml --all --check
 CI runs the complete workspace on every push, along with a release cross-build.
 `tools/terminal_smoke.py /path/to/sc98-term-demo` exercises a real Unix PTY:
 startup, split probe reply, Ctrl-L, resize, display mode change, mouse input,
-Ctrl-Q and exact restoration of termios state in six configurations.
+Ctrl-Q, and exact restoration of termios state in six configurations.
 
 For a linked size fixture, install the `riscv32imc-unknown-none-elf` Rust
 target and run:
@@ -387,7 +387,7 @@ cargo build --manifest-path rust/Cargo.toml --release -p sc98-term --features si
 ```
 
 The fixture retains the encoder (both modes, all palettes), input decoder,
-RGB565, filtering, diffing and resize through `black_box`. It is for size
+RGB565, filtering, diffing, and resize through `black_box`. It is for size
 measurement, without board startup or a real serial driver. It places the
 previous cells on the stack, so it is not ready-to-flash board firmware.
 See [MEASUREMENTS.md](MEASUREMENTS.md) for measured flash/storage and wire costs.
