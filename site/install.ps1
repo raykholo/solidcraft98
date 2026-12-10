@@ -55,8 +55,16 @@
         if (-not $f) { Fail "no Windows download in $env:SC98_ASSETS." }
         $version = $f.Name -replace '^SolidCraft98-Terminal-(.*)-Windows-x86_64\.zip$', '$1'
     } else {
-        $rel = Invoke-RestMethod "https://api.github.com/repos/$repo/releases/latest" -Headers @{ 'User-Agent' = 'sc98-install' }
-        $version = $rel.tag_name.TrimStart('v')
+        # github.com/<repo>/releases/latest redirects to .../tag/v<version>. Read the
+        # redirect rather than ask the GitHub API, which allows a network address only
+        # 60 questions an hour (an office or school shares one address).
+        try {
+            $req = [Net.HttpWebRequest]::Create("https://github.com/$repo/releases/latest")
+            $req.Method = 'HEAD'; $req.AllowAutoRedirect = $false; $req.UserAgent = 'sc98-install'
+            $resp = $req.GetResponse(); $where = $resp.Headers['Location']; $resp.Close()
+        } catch { Fail "couldn't reach GitHub to find the newest release ($($_.Exception.Message))." }
+        if ($where -notmatch '/releases/tag/v([^/?#]+)$') { Fail "couldn't find the newest release (GitHub said: $where)." }
+        $version = $Matches[1]
     }
     $asset = "SolidCraft98-Terminal-$version-Windows-x86_64.zip"
     $base = "https://github.com/$repo/releases/download/v$version"
