@@ -148,6 +148,31 @@ pub fn tree<F: Framebuffer, P: Part + ?Sized>(
     }
     c.set_clip(old);
 }
+/// Draws `text` in `width` pixels; what does not fit ends in "...".
+fn text_cut<F: Framebuffer>(
+    c: &mut Canvas<'_, F>,
+    x: i32,
+    y: i32,
+    width: i32,
+    text: &str,
+    color: Color,
+) {
+    if text_width(text, false) <= width {
+        c.text(x, y, text, color, false);
+        return;
+    }
+    let room = width - text_width("...", false) - 1;
+    let mut end = 0;
+    for (at, letter) in text.char_indices() {
+        let next = at + letter.len_utf8();
+        if text_width(&text[..next], false) > room {
+            break;
+        }
+        end = next;
+    }
+    let x = c.text(x, y, &text[..end], color, false);
+    c.text(x, y, "...", color, false);
+}
 pub fn timeline<F: Framebuffer, P: Part + ?Sized>(
     c: &mut Canvas<'_, F>,
     r: Rect,
@@ -161,7 +186,7 @@ pub fn timeline<F: Framebuffer, P: Part + ?Sized>(
     let widths = if r.w < 400 {
         [25, 90, 85, 100, 100]
     } else {
-        [33, 107, 120, 180, 140]
+        [33, 90, 135, 265, 90]
     };
     let titles = ["#", "Feature", "Type", "Parameters", "Status"];
     let mut x = r.x + 2;
@@ -191,6 +216,14 @@ pub fn timeline<F: Framebuffer, P: Part + ?Sized>(
             f.kind.name(),
             tc,
             false,
+        );
+        text_cut(
+            c,
+            r.x + widths[0] + widths[1] + widths[2] + 8,
+            y + 2,
+            widths[3] - 12,
+            p.parameters(i),
+            tc,
         );
         c.text(
             r.x + widths[0] + widths[1] + widths[2] + widths[3] + 8,

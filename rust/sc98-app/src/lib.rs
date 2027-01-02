@@ -111,6 +111,7 @@ impl<E> From<sc98_core::Error> for Error<E> {
 pub struct PartAdapter<'a> {
     pub part: &'a Part,
     features: Vec<model::Feature<'a>>,
+    parameters: Vec<String>,
     triangles: &'a [Triangle],
     edges: &'a [model::Edge],
 }
@@ -134,6 +135,7 @@ impl<'a> PartAdapter<'a> {
         Self {
             part,
             features,
+            parameters: part.features().iter().map(|f| describe(part, f)).collect(),
             triangles,
             edges,
         }
@@ -146,11 +148,56 @@ impl PixelPart for PartAdapter<'_> {
     fn features(&self) -> &[model::Feature<'_>] {
         &self.features
     }
+    fn parameters(&self, index: usize) -> &str {
+        self.parameters.get(index).map_or("", String::as_str)
+    }
     fn triangles(&self) -> &[Triangle] {
         self.triangles
     }
     fn edges(&self) -> &[model::Edge] {
         self.edges
+    }
+}
+/// At most two decimals, like the other editions.
+fn number(v: f64) -> String {
+    let s = format!("{v:.2}");
+    let s = s.trim_end_matches('0').trim_end_matches('.');
+    if s == "-0" { "0" } else { s }.into()
+}
+/// A feature's dimensions in the words the Windows edition uses.
+fn describe(part: &Part, f: &Feature) -> String {
+    let parent = f
+        .parent()
+        .and_then(|n| part.features().get(n - 1))
+        .map_or("", |p| p.name.as_str());
+    let place = || match (f.reference > 0, f.z) {
+        (true, 0.0) => format!(", on {parent}"),
+        (true, z) => format!(
+            ", on {parent} {}{}",
+            if z > 0.0 { "+" } else { "" },
+            number(z)
+        ),
+        (false, 0.0) => String::new(),
+        (false, z) => format!(", Z {}", number(z)),
+    };
+    let (p1, p2) = (number(f.p1), number(f.p2));
+    let (x, y) = (number(f.x), number(f.y));
+    match f.kind {
+        K::Rectangle => {
+            let corners = if f.p3 > 0.0 {
+                format!(", R{} corners", number(f.p3))
+            } else {
+                String::new()
+            };
+            format!("{p1} x {p2} mm at ({x}, {y}){corners}{}", place())
+        }
+        K::Circle => format!("R {p1} mm at ({x}, {y}){}", place()),
+        K::Extrude => format!("{parent}, {p1} mm"),
+        K::Revolve => format!("{parent}, {p1}° about Y"),
+        K::Hole if f.p2 <= 0.0 => format!("D {p1} mm on {parent} top face, through all"),
+        K::Hole => format!("D {p1} mm on {parent} top face, {p2} mm deep"),
+        K::Foreign => "From SolidCraft. Not in SolidCraft 98.".into(),
+        _ => String::new(),
     }
 }
 fn point(p: [f32; 3]) -> Vec3 {
@@ -1031,5 +1078,50 @@ impl<S: Storage, P: ScreenPixel> App<S, P> {
         }
         self.dirty = false;
         Frame::new(&self.pixels, w as u16, h as u16).map_err(|_| Error::Buffer)
+    }
+}
+
+#[cfg(test)]
+mod tests {
+    use super::*;
+
+    #[test]
+    fn timeline_words_match_the_windows_edition() {
+        let mut part = Part::new("Part1");
+        let mut add = |kind, reference, p1, p2, p3, z| {
+            part.add_feature(Feature {
+                kind,
+                reference,
+                p1,
+                p2,
+                p3,
+                z,
+                x: -2.5,
+                ..Feature::default()
+            })
+            .unwrap();
+        };
+        add(K::Rectangle, 0, 80., 50.256, 6., 0.);
+        add(K::Extrude, 1, 10., 0., 0., 0.);
+        add(K::Circle, 2, 12., 0., 0., 1.5);
+        add(K::Revolve, 3, 90., 0., 0., 0.);
+        add(K::Hole, 2, 8., 0., 0., 0.);
+        add(K::Hole, 2, 8., 4., 0., 0.);
+        add(K::Circle, 0, 5., 0., 0., -3.);
+        let words = PartAdapter::new(&part, &[], &[]).parameters;
+        assert_eq!(
+            words,
+            [
+                "80 x 50.26 mm at (-2.5, 0), R6 corners",
+                "Sketch1, 10 mm",
+                "R 12 mm at (-2.5, 0), on Extrude1 +1.5",
+                "Sketch2, 90° about Y",
+                "D 8 mm on Extrude1 top face, through all",
+                "D 8 mm on Extrude1 top face, 4 mm deep",
+                "R 5 mm at (-2.5, 0), Z -3",
+            ]
+        );
+        assert_eq!(number(-0.001), "0");
+        assert_eq!(number(100.), "100");
     }
 }

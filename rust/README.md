@@ -173,7 +173,8 @@ pixel equivalence.
 
 Implement `model::Part` for a core adapter: a borrowed name, a slice of
 `Feature { name, kind }`, and a slice of `Triangle { vertices, normal,
-color, face }`. Geometry uses the single `Scalar = f32` alias. Units are
+color, face }`. `parameters(index)` gives the words in the timeline's
+Parameters column; it is empty unless the adapter fills it. Geometry uses the single `Scalar = f32` alias. Units are
 millimetres; Z points up. Normals point out. Triangles on one surface share
 a nonzero face ID; distinct surfaces have distinct IDs. This suppresses
 coplanar wireframe diagonals and draws shaded face boundaries. `DemoPart`
