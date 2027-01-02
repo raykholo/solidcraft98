@@ -10,7 +10,7 @@ out=$(printf '%s\n' look "how cube" yes look "type 60" "type 40" look "key shift
 fail=0
 want() { grep -qF -- "$1" <<<"$out" || { echo "missing: $1"; fail=1; }; }
 want 'Tutor: This part is empty.'
-want 'A box, cube, block or plate: menu Sketch > Rectangle...'
+want 'A box, cube, block, or plate: menu Sketch > Rectangle...'
 want 'Say "yes" to do: menu Sketch > Rectangle...'
 want 'Dialog "Sketch Rectangle", on top'
 want 'Tutor: This dialog wants numbers.'

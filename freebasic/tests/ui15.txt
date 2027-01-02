@@ -1,0 +1,13 @@
+# the folder used last is gone: Open names it and offers another
+wait 200
+key ctrl+o
+wait 200
+shot tests/out/q01_missing.bmp
+key n
+wait 200
+log said no
+key ctrl+o
+wait 200
+key enter
+wait 200
+shot tests/out/q02_other.bmp

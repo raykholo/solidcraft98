@@ -1,0 +1,21 @@
+# About, its license, and Check for Updates (only on this click)
+wait 200
+click 252 9
+wait 100
+shot tests/out/n01_helpmenu.bmp
+click 280 53
+wait 200
+shot tests/out/n02_about.bmp
+key l
+wait 200
+shot tests/out/n03_license.bmp
+key enter
+wait 100
+key esc
+wait 100
+log before updates
+click 252 9
+wait 100
+click 280 72
+wait 300
+shot tests/out/n04_updates.bmp

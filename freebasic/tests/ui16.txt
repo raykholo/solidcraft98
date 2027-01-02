@@ -1,0 +1,10 @@
+# the folder of an open part is gone: Save names it, and saves elsewhere
+wait 200
+key ctrl+s
+wait 200
+shot tests/out/q03_cantsave.bmp
+key enter
+wait 200
+key enter
+wait 300
+shot tests/out/q04_saved.bmp

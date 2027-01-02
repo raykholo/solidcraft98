@@ -1,0 +1,28 @@
+# the first minute: a sample opens, and a new part is saved by pressing Enter
+wait 200
+shot tests/out/o01_first.bmp
+key ctrl+o
+wait 200
+shot tests/out/o02_open.bmp
+type Mounting Plate
+key enter
+wait 300
+shot tests/out/o03_sample.bmp
+key ctrl+s
+wait 300
+key ctrl+n
+wait 100
+key r
+wait 100
+key enter
+wait 100
+key e
+wait 100
+key enter
+wait 200
+key ctrl+s
+wait 200
+shot tests/out/o04_save.bmp
+key enter
+wait 300
+shot tests/out/o05_saved.bmp

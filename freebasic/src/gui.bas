@@ -66,6 +66,13 @@ Declare Sub AppEvent(ByRef ev As UIEvent)
 Declare Sub AppTick()
 Declare Sub RemoteStep()
 
+' Our own window on a desktop (window.bas). Without one these do nothing.
+Dim Shared OwnWindow As Boolean
+Dim Shared PointerAway As Boolean           ' the pointer has left the window
+Declare Function WinPoll(ByRef ev As UIEvent) As Boolean
+Declare Sub WinPresent(ByVal y1 As Long, ByVal y2 As Long)
+Declare Sub WinWait(ByVal ms As Long)
+
 ' ---- the script: clicks, keys and screenshots from a file ----
 
 Dim Shared ScriptLines() As String
@@ -256,6 +263,8 @@ Function PollEvent(ByRef ev As UIEvent) As Boolean
     If EvHead <> EvTail Then
         ev = EvQueue(EvHead)
         EvHead = (EvHead + 1) And 255
+    ElseIf OwnWindow Then
+        If Not WinPoll(ev) Then Return False
     ElseIf Not HeadlessMode Then
         Dim e As FB.EVENT
         Static lastZ As Long
@@ -661,7 +670,7 @@ Sub RestorePointerArea()
 End Sub
 
 Function ShowPointer() As Boolean
-    Return Not HeadlessMode Or Len(ShotRequested) > 0
+    Return (Not HeadlessMode And Not PointerAway) Or Len(ShotRequested) > 0
 End Function
 
 Sub RenderFrame()
@@ -674,6 +683,7 @@ Sub RenderFrame()
     Next
     If ShowPointer() Then SavePointerArea: DrawPointer
     ScreenUnlock
+    WinPresent 0, ScrH - 1
     PointerMoved = False
 End Sub
 
@@ -693,6 +703,7 @@ Sub MovePointer()
     If b > ScrH - 1 Then b = ScrH - 1
     If a > ScrH - 1 Then a = ScrH - 1
     ScreenUnlock a, b
+    WinPresent a, b
 End Sub
 
 ' One turn of the event loop: script, input, timers, drawing.

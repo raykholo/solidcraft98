@@ -1,0 +1,16 @@
+[Desktop Entry]
+Type=Application
+Version=1.0
+Name=SolidCraft 98
+GenericName=CAD Program
+GenericName[de]=CAD-Programm
+Comment=Sketch, extrude, and drill parts the way it was done in 1998
+Comment[de]=Teile skizzieren, extrudieren und bohren wie 1998
+Exec=solidcraft98 %f
+Icon=solidcraft98
+Terminal=false
+StartupNotify=false
+StartupWMClass=SolidCraft98
+Categories=Graphics;3DGraphics;Engineering;
+Keywords=CAD;3D;STL;part;sketch;
+MimeType=application/x-solidcraft98-part;
