@@ -2,7 +2,7 @@ VERSION 5.00
 Begin VB.Form frmAbout
    BorderStyle     =   3  'Fixed Dialog
    Caption         =   "About SolidCraft 98"
-   ClientHeight    =   3480
+   ClientHeight    =   5400
    ClientLeft      =   45
    ClientTop       =   330
    ClientWidth     =   5760
@@ -31,7 +31,7 @@ Begin VB.Form frmAbout
       Height          =   375
       Left            =   4440
       TabIndex        =   0
-      Top             =   2940
+      Top             =   4860
       Width           =   1095
    End
    Begin VB.Label lblInfo
@@ -72,12 +72,26 @@ Begin VB.Form frmAbout
       Y1              =   2700
       Y2              =   2700
    End
+   Begin VB.Label lblLegal
+      Height          =   1800
+      Left            =   240
+      TabIndex        =   6
+      Top             =   2820
+      Width           =   5280
+   End
+   Begin VB.Line linSep2
+      BorderColor     =   &H00808080&
+      X1              =   240
+      X2              =   5520
+      Y1              =   4680
+      Y2              =   4680
+   End
    Begin VB.Label lblWarn
       Caption         =   "Warning: this computer program is protected by a sense of humour."
       Height          =   495
       Left            =   240
       TabIndex        =   5
-      Top             =   2880
+      Top             =   4860
       Width           =   3975
    End
 End
@@ -121,6 +135,14 @@ Private Sub Form_Load()
         "This product is licensed to:" & vbCrLf & _
         "    Machine Shop, Back Office PC" & vbCrLf & vbCrLf & _
         "Physical memory available to Windows:" & vbCrLf & "    " & MemoryKB() & " KB"
+    lblLegal.Caption = "MIT License: you may use, copy, change, and share it." & vbCrLf & _
+        "Copyright (c) 2026 SolidCraft 98 contributors." & vbCrLf & _
+        "Credits: the contributors, and twinBASIC, which compiles it." & vbCrLf & _
+        "A parody, not affiliated with SolidCraft." & vbCrLf & vbCrLf & _
+        "Nothing leaves your computer." & vbCrLf & _
+        "Remote control is off unless you start the program with /REMOTE," & vbCrLf & _
+        "and then only this PC can use it, unless you add :ANY." & vbCrLf & _
+        "Check for Updates only opens a page in your web browser."
 End Sub
 
 ' The real figure, formatted like it's still impressive.

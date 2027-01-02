@@ -12,6 +12,7 @@ Sub Main()
     frmSplash.Progress "Registering MSCOMCTL.OCX..."
     frmSplash.Progress "Reticulating B-splines..."
     frmMain.Show
+    frmMain.OwnIcon frmMain.hWnd
     RunCommand "New"
     RemoteStart
     frmSplash.Progress "Ready."
