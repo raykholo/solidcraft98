@@ -256,6 +256,25 @@ fn the_pointer_is_exact_to_the_pixel() {
 }
 
 #[test]
+fn the_part_windows_own_buttons_work() {
+    let mut app = app();
+    change(&mut app);
+    let press_at = |app: &mut App<Disk>, x| {
+        app.pointer(Pointer::Press {
+            x,
+            y: 85,
+            button: Button::Left,
+            double: false,
+        });
+        app.pointer(Pointer::Release);
+    };
+    press_at(&mut app, 590);
+    assert_eq!(app.last_command, Some(Command::Cascade));
+    press_at(&mut app, 622);
+    assert_eq!(app.prompt_buttons()[1], "Don't Save");
+}
+
+#[test]
 fn typing_replaces_a_number_and_a_comma_is_a_decimal_point() {
     let mut app = app();
     app.run(Command::New);

@@ -1,0 +1,79 @@
+name: Mac app
+
+# Builds SolidCraft 98 for the Mac: one app for Apple silicon and Intel, in a
+# disk image with a designed window. Then uses it like a person does, and keeps
+# the pictures.
+
+on:
+  pull_request:
+    paths: ["rust/**", "packaging/mac/**", ".github/workflows/mac.yml"]
+  workflow_dispatch:
+    inputs:
+      version:
+        description: "Version of the app, like 1.4.0"
+        required: false
+        default: "1.4.0"
+
+permissions:
+  contents: read
+
+env:
+  VERSION: ${{ inputs.version || '1.4.0' }}
+  MACOSX_DEPLOYMENT_TARGET: "11.0"
+
+jobs:
+  mac:
+    runs-on: macos-latest
+    timeout-minutes: 45
+    steps:
+      - uses: actions/checkout@v7
+
+      - uses: actions/setup-python@v7
+        with:
+          python-version: "3.13"
+
+      - name: The version is a version
+        run: '[[ "$VERSION" =~ ^[0-9]+\.[0-9]+\.[0-9]+$ ]]'
+
+      - name: Tools
+        run: |
+          rustup toolchain install stable --profile minimal --component clippy --target aarch64-apple-darwin --target x86_64-apple-darwin
+          rustup default stable
+          python -m pip install --quiet --disable-pip-version-check --only-binary :all: --require-hashes -r packaging/mac/requirements.txt
+
+      - name: Test the program and the package's checks
+        run: |
+          cargo test --locked --manifest-path rust/Cargo.toml -p sc98-app -p sc98-desktop
+          cargo clippy --locked --manifest-path rust/Cargo.toml -p sc98-desktop --all-targets -- -D warnings
+          python packaging/mac/test_mac.py
+
+      - name: Build for Apple silicon and Intel
+        run: |
+          export SC98_VERSION="$VERSION"
+          cargo build --locked --manifest-path rust/Cargo.toml -p sc98-desktop --profile desktop --target aarch64-apple-darwin --target x86_64-apple-darwin
+
+      - name: Make the app and its disk image, and check them
+        run: |
+          python packaging/mac/bundle.py --version "$VERSION" --out out/mac-build \
+            --arm rust/target/aarch64-apple-darwin/desktop/sc98-desktop \
+            --intel rust/target/x86_64-apple-darwin/desktop/sc98-desktop
+          mkdir -p out/mac
+          cp out/mac-build/*.dmg out/mac-build/*.dmg.sha256 out/mac/
+          cd out/mac && shasum -a 256 -c ./*.sha256
+
+      - uses: actions/upload-artifact@v7
+        with:
+          name: mac
+          path: out/mac/
+          if-no-files-found: error
+
+      - name: Use it, and take pictures
+        timeout-minutes: 15
+        run: python packaging/mac/looks.py "out/mac/SolidCraft98-$VERSION-macOS-universal.dmg" out/mac-looks
+
+      - uses: actions/upload-artifact@v7
+        if: always()
+        with:
+          name: mac-looks
+          path: out/mac-looks/
+          if-no-files-found: error

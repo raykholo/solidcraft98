@@ -357,6 +357,13 @@ impl<S: Storage, P: ScreenPixel> App<S, P> {
                 let row = self.ui.layout.tree_rect().contains(x, y)
                     || self.ui.layout.timeline_rect().contains(x, y);
                 let result = self.mouse(MouseKind::Press(Button::Left), x, y);
+                if let Some(command) = (!menu && self.ui.dialog == Dialog::None)
+                    .then(|| self.part_window_button(x, y))
+                    .flatten()
+                {
+                    self.run(command);
+                    return;
+                }
                 if numbers && self.ui.status.starts_with("Run-time error") {
                     // OK was clicked on a number that is not one.
                     self.problem(self.ui.status);
@@ -381,6 +388,18 @@ impl<S: Storage, P: ScreenPixel> App<S, P> {
         };
         if let Err(error) = result {
             self.fail(error);
+        }
+    }
+    /// The buttons in the part window's title bar. There is one part, and it
+    /// already has all the room, so only the close button changes something.
+    fn part_window_button(&self, x: i32, y: i32) -> Option<Command> {
+        if self.ui.layout != Layout::Classic || !(78..92).contains(&y) {
+            return None;
+        }
+        match x {
+            615..=630 => Some(Command::Close),
+            581..=612 => Some(Command::Cascade),
+            _ => None,
         }
     }
     /// The answer to [`Request::File`]: a name the storage understands, or

@@ -11,7 +11,7 @@ microcontroller, with a desktop window for trying it out and a screen that is an
 |---|---|
 | `sc98-core` | Parts, features (sketch, extrude, revolve, hole), editing and rebuild, `.sc98` files byte for byte, meshes and STL. `no_std`. |
 | `sc98-pixels` | The Windows 98 look drawn by hand into a framebuffer: font, icons, widgets, the 3D view (wireframe and shaded). `no_std`. |
-| `sc98-desktop` | A desktop window showing the classic 640 × 480 or compact 320 × 240 layout. |
+| `sc98-desktop` | SolidCraft 98 in a window of its own, with the system's file windows. This is the Mac app. |
 | `sc98-term` | The screen as ANSI terminal output (half-blocks for shaded, Braille dots for wireframe), only changed cells sent, keys and mouse back. `no_std`. |
 | `sc98-app` | The program: real parts, commands, parameter dialogs, save/open, and STL export. `no_std` + `alloc`. |
 | `sc98-term-app` | SolidCraft 98 in a PC terminal, with files in the current directory. |
@@ -19,6 +19,20 @@ microcontroller, with a desktop window for trying it out and a screen that is an
 | `sc98-term-demo` | The terminal screen in a PC terminal, no microcontroller needed. |
 
 The core's own notes are in [`sc98-core/README.md`](sc98-core/README.md).
+
+## Run SolidCraft 98 in a window
+
+```sh
+cargo run --manifest-path rust/Cargo.toml --release -p sc98-desktop
+```
+
+It opens the Mounting Plate sample, like the 1998 editions. Parts go to the folder `SolidCraft 98` in your
+Documents, with a few samples in it. It opens `.sc98` and `.solidcraft` files, asks before it throws work away, and
+keeps unsaved work until the next start if the computer stops. Drag to orbit, right-drag to pan, and scroll to
+zoom. `--help` lists the options for pictures and checks.
+
+[`packaging/mac`](../packaging/mac) makes the Mac app and its disk image: `bundle.py` builds it, `check_dmg.py`
+checks it, and `looks.py` uses it on a build computer and takes the pictures.
 
 ## Run SolidCraft 98 in a terminal
 
