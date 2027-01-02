@@ -63,12 +63,12 @@ class Licenses(unittest.TestCase):
 class Pictures(unittest.TestCase):
     """A made-up screen with the disk image's window on it."""
 
-    def take(self, screen, wanted, others=()):
+    def take(self, screen, wanted, others=(), **how):
         with tempfile.TemporaryDirectory() as folder:
             seen = looks.Looks(pathlib.Path(folder))
             with mock.patch.object(looks, "run", lambda _, __, path: screen.save(path)), \
                     mock.patch.object(looks.time, "sleep"), contextlib.redirect_stdout(io.StringIO()):
-                seen.picture("shot", "it", wanted, others, tries=1, scales=(1, 2))
+                seen.picture("shot", "it", wanted, others, tries=1, scales=(1, 2), **how)
             return seen.problems
 
     def test_finds_the_window_and_misses_a_plain_one(self):
@@ -78,6 +78,14 @@ class Pictures(unittest.TestCase):
         self.assertEqual(self.take(screen, window), [])
         screen.paste((255, 255, 255), (203, 171, 883, 671))
         self.assertEqual(len(self.take(screen, window)), 1)
+
+    def test_a_window_without_its_icon_is_no_match(self):
+        window = art.background().convert("RGB")
+        self.assertEqual(len(self.take(window, window, inside=looks.icon_middle())), 1)
+        window_with_icon = window.copy()
+        icon = art.icon(128)
+        window_with_icon.paste(icon, (art.APP_AT[0] - 64, art.APP_AT[1] - 64), icon)
+        self.assertEqual(self.take(window_with_icon, window, inside=looks.icon_middle()), [])
 
     def test_the_wrong_screen_of_the_program_is_no_match(self):
         plain = art.background().convert("RGB")

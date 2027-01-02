@@ -85,9 +85,10 @@ class Looks:
         self.out = out
         self.problems = []
 
-    def picture(self, name, what, wanted, others=(), tries=4, before_retry=None, **how):
+    def picture(self, name, what, wanted, others=(), tries=4, before_retry=None, inside=None, **how):
         """Take the picture, and make sure that what should be on it is there,
-        and not one of the other things that could be in the same place."""
+        and not one of the other things that could be in the same place.
+        `inside` is a smaller picture that has to be in it as well."""
         path = self.out / f"{name}.png"
         for attempt in range(tries):
             if attempt and before_retry:
@@ -98,7 +99,13 @@ class Looks:
             off, scale, x, y = find(wanted, screen, **how)
             print(f"{name}: {what} at {x}, {y}, scale {scale}, difference {off:.1f}", flush=True)
             if off <= CLOSE_ENOUGH and all(off < find(other, screen, (scale,))[0] for other in others):
-                return
+                if not inside:
+                    return
+                window = screen.crop((x, y, x + wanted.width * scale, y + wanted.height * scale))
+                off = find(inside, window, (scale,), cell=4)[0]
+                print(f"{name}: what belongs inside, difference {off:.1f}", flush=True)
+                if off <= CLOSE_ENOUGH:
+                    return
         self.problems.append(f"{name}.png does not show {what}")
 
     def mode(self, dark):
@@ -106,6 +113,11 @@ class Looks:
         run("osascript", "-e", f'tell application "System Events" to tell appearance preferences to set dark mode to {word}')
         until(20, "the other look", lambda: (run("defaults", "read", "-g", "AppleInterfaceStyle", needed=False) == "Dark") == dark)
         time.sleep(3)
+
+
+def icon_middle():
+    """Only the plate's middle: the system may cut the corners its own way."""
+    return art.icon(128).crop((32, 32, 96, 96)).convert("RGB")
 
 
 def dmg_window(looks, image):
@@ -126,7 +138,7 @@ def dmg_window(looks, image):
             looks.mode(dark)
             reopen()
             looks.picture(f"dmg-{'dark' if dark else 'light'}", "the window of the disk image", art.background(),
-                          before_retry=reopen, scales=(1, 2))
+                          before_retry=reopen, inside=icon_middle(), scales=(1, 2))  # Finder can draw the icon late.
         close()
         if APP.exists():
             shutil.rmtree(APP)
@@ -151,10 +163,8 @@ def program(looks, shots, mode, stages):
         looks.picture(f"{name}{mode}", what, shown, earlier, scales=(1, 2, 3))
         earlier.append(shown)
         if name == "first-screen":
-            # Only the plate's middle: the system may cut the corners its own way.
-            middle = art.icon(128).crop((32, 32, 96, 96))
             height = Image.open(looks.out / f"{name}{mode}.png").height
-            looks.picture(f"dock{mode}", "our icon in the Dock", middle.convert("RGB"),
+            looks.picture(f"dock{mode}", "our icon in the Dock", icon_middle(),
                           scales=[n / 16 for n in range(7, 33)], cell=4, top=height * 4 // 5)
         (shots / f"{name}.seen").touch()
     until(20, "the program to end", lambda: not running())
