@@ -1,8 +1,10 @@
 name: Build
 
 # Builds SolidCraft98.exe with twinBASIC on Windows, checks that the packed EXE
-# still fits on one 1.44 MB floppy, and makes the release zip and the floppy
-# image. A tag v* publishes them as a GitHub release.
+# still fits on one 1.44 MB floppy, and makes the release zip, the floppy
+# image, and the Windows installer. The installer is installed, upgraded, and
+# removed on a real Windows, and every page of it is photographed. A tag v*
+# publishes them as a GitHub release.
 
 on:
   push:
@@ -15,6 +17,10 @@ env:
   TWINBASIC_RELEASE: beta-x-1019
   TWINBASIC_ZIP: twinBASIC_IDE_BETA_1019.zip
   UPX_VERSION: "5.2.1"
+  VERSION: "1.4.0"            # what a build calls itself; a tag v* says its own
+  INNO_VERSION: "6.7.4"
+  INNO_SHA256: a549929319f9120716677c685535ca4671e4b937b5fdc87e2585f32d8eb30e8c
+  OLD_ZIP_SHA256: dee851f5a308f1c73329894e22bf1c140a3ffa20c8fecc39c7ba981cbf70299d     # SolidCraft98-1.3.2.zip
 
 jobs:
   build:
@@ -31,6 +37,13 @@ jobs:
         run: |
           python tools/test_oxford.py
           python tools/oxford-check.py
+
+      - name: Version
+        shell: bash
+        run: |
+          V="$VERSION"
+          if [[ "$GITHUB_REF" == refs/tags/v* ]]; then V="${GITHUB_REF_NAME#v}"; [[ "$V" == *.*.* ]] || V="$V.0"; fi
+          echo "SC98_VERSION=$V" >> "$GITHUB_ENV"
 
       - name: Get twinBASIC and UPX
         shell: pwsh
@@ -105,9 +118,99 @@ jobs:
           name: SolidCraft98-${{ env.VER }}
           path: dist-out/
 
+  windows-installer:
+    needs: build
+    runs-on: windows-latest
+    timeout-minutes: 30
+    steps:
+      - uses: actions/checkout@v7
+
+      - uses: actions/setup-python@v7
+        with:
+          python-version: "3.12"
+
+      - name: Version
+        shell: bash
+        run: |
+          V="$VERSION"
+          if [[ "$GITHUB_REF" == refs/tags/v* ]]; then V="${GITHUB_REF_NAME#v}"; [[ "$V" == *.*.* ]] || V="$V.0"; fi
+          echo "SC98_VERSION=$V" >> "$GITHUB_ENV"
+
+      - uses: actions/download-artifact@v8
+        with:
+          name: exe
+          path: out
+
+      - name: Check the pictures and the texts
+        run: |
+          python -m pip install --quiet pillow==12.2.0
+          python packaging/windows/test_packaging.py
+
+      - name: Get Inno Setup, and the 1.3.2 zip to upgrade from
+        shell: pwsh
+        run: |
+          $ProgressPreference = "SilentlyContinue"
+          $tag = "is-" + $env:INNO_VERSION.Replace(".", "_")
+          Invoke-WebRequest "https://github.com/jrsoftware/issrc/releases/download/$tag/innosetup-$env:INNO_VERSION.exe" -OutFile inno.exe
+          Invoke-WebRequest "https://github.com/raykholo/solidcraft98/releases/download/v1.3.2/SolidCraft98-1.3.2.zip" -OutFile old.zip
+          foreach ($f in @(@("inno.exe", $env:INNO_SHA256), @("old.zip", $env:OLD_ZIP_SHA256))) {
+            if ((Get-FileHash $f[0] -Algorithm SHA256).Hash -ne $f[1]) { throw "$($f[0]) is not the file we know: its checksum is different" }
+          }
+          Start-Process -Wait .\inno.exe -ArgumentList "/VERYSILENT", "/SUPPRESSMSGBOXES", "/NORESTART", "/CURRENTUSER", "/NOICONS", "/DIR=C:\inno"
+          Expand-Archive old.zip old-zip
+          Remove-Item inno.exe, old.zip
+
+      - name: Build the installer (and one called 1.3.9, to upgrade from)
+        shell: pwsh
+        run: |
+          packaging\windows\build.ps1 -Exe out\SolidCraft98.exe -Version $env:SC98_VERSION -Inno C:\inno -Out installer
+          packaging\windows\build.ps1 -Exe old-zip\SolidCraft98-1.3.2\SolidCraft98.exe -Version 1.3.9 -Inno C:\inno -Out old-installer
+
+      - uses: actions/upload-artifact@v7
+        with:
+          name: windows-installer
+          path: installer/
+          if-no-files-found: error
+
+      - name: Install, upgrade, and remove
+        shell: pwsh
+        run: >
+          packaging\windows\test-install.ps1
+          -Setup "installer\SolidCraft98-$env:SC98_VERSION-Setup.exe" -OldSetup old-installer\SolidCraft98-1.3.9-Setup.exe
+          -OldZip old-zip\SolidCraft98-1.3.2 -Exe out\SolidCraft98.exe -Version $env:SC98_VERSION -OldVersion 1.3.9
+
+      - name: Photograph every page, and the program
+        shell: pwsh
+        run: >
+          packaging\windows\looks.ps1
+          -Setup "installer\SolidCraft98-$env:SC98_VERSION-Setup.exe" -OldSetup old-installer\SolidCraft98-1.3.9-Setup.exe -Out windows-looks
+
+      - name: The screen as it is now (when something failed)
+        if: failure()
+        shell: pwsh
+        run: |
+          New-Item -ItemType Directory -Force installer-logs | Out-Null
+          Add-Type -AssemblyName System.Windows.Forms, System.Drawing
+          $b = [System.Windows.Forms.Screen]::PrimaryScreen.Bounds
+          $bmp = New-Object System.Drawing.Bitmap $b.Width, $b.Height
+          [System.Drawing.Graphics]::FromImage($bmp).CopyFromScreen($b.Location, [System.Drawing.Point]::Empty, $b.Size)
+          $bmp.Save("$PWD\installer-logs\screen.png")
+
+      - uses: actions/upload-artifact@v7
+        if: failure()
+        with:
+          name: installer-logs
+          path: installer-logs/
+
+      - uses: actions/upload-artifact@v7
+        if: always()
+        with:
+          name: windows-looks
+          path: windows-looks/
+
   release:
     if: startsWith(github.ref, 'refs/tags/v')
-    needs: package
+    needs: [package, windows-installer]
     runs-on: ubuntu-latest
     permissions:
       contents: write
@@ -118,6 +221,11 @@ jobs:
           path: dist-out
           merge-multiple: true
 
+      - uses: actions/download-artifact@v8
+        with:
+          name: windows-installer
+          path: dist-out
+
       - name: Publish
         env:
           GH_TOKEN: ${{ github.token }}
@@ -127,4 +235,4 @@ jobs:
           # tried before it's published
           gh release create "$GITHUB_REF_NAME" --repo "$GITHUB_REPOSITORY" --title "SolidCraft 98 ${GITHUB_REF_NAME#v}" --draft \
             --notes "Built by CI. SolidCraft 98 is a parody, not affiliated with or a replacement for SolidCraft. SHA-256 sums are in SHA256SUMS.txt." \
-            *.zip *.img SHA256SUMS.txt
+            *.zip *.img *-Setup.exe SHA256SUMS.txt SHA256SUMS-windows-installer.txt
