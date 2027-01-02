@@ -14,6 +14,9 @@ It does what the twinBASIC IDE's own VBP import does, with no GUI:
   * form positions and sizes go from twips to pixels (/15);
   * MSCOMCTL.OCX's TreeView and ListView map to twinBASIC's built-in common
     controls, because the OCX isn't installed on modern Windows.
+SC98_VERSION in the environment (such as 1.4.0) takes the place of the version
+in the .vbp and in the manifest, so that a build can be numbered without
+changing the sources.
 Stdlib only. GUIDs are derived from names, so the output is reproducible.
 """
 import json
@@ -300,10 +303,25 @@ def parse_vbp(path):
     return items, props
 
 
+def version_override(props):
+    """SC98_VERSION, if it's set: major.minor or major.minor.revision."""
+    v = os.environ.get("SC98_VERSION", "")
+    if not v:
+        return None
+    m = re.fullmatch(r"(\d{1,4})\.(\d{1,4})(?:\.(\d{1,4}))?", v)
+    if not m:
+        raise SystemExit(f"vb2tb: SC98_VERSION is {v!r}, and should look like 1.4.0")
+    props["MajorVer"], props["MinorVer"], props["RevisionVer"] = m.group(1), m.group(2), m.group(3) or "0"
+    v = "{MajorVer}.{MinorVer}.{RevisionVer}".format(**props)
+    print(f"version  {v}")
+    return v
+
+
 def main():
     vbp, outdir = sys.argv[1], sys.argv[2]
     srcdir = os.path.dirname(os.path.abspath(vbp))
     items, props = parse_vbp(vbp)
+    version = version_override(props)
     if os.path.isdir(outdir):
         shutil.rmtree(outdir)
     sources = os.path.join(outdir, "Sources")
@@ -327,7 +345,14 @@ def main():
     manifest = os.path.join(srcdir, props.get("ExeName32", "") + ".manifest")
     if os.path.isfile(manifest):
         os.makedirs(os.path.join(outdir, "Resources", "MANIFEST"))
-        shutil.copy(manifest, os.path.join(outdir, "Resources", "MANIFEST", "#1.xml"))
+        with open(manifest, encoding="utf-8", newline="") as f:
+            xml = f.read()
+        if version:
+            xml, n = re.subn(r'(name="SolidCraft\.SolidCraft98"\s+version=")[^"]*', r"\g<1>" + version + ".0", xml)
+            if n != 1:
+                raise SystemExit(f"vb2tb: no program version in {manifest}")
+        with open(os.path.join(outdir, "Resources", "MANIFEST", "#1.xml"), "w", encoding="utf-8", newline="") as f:
+            f.write(xml)
         print(f"manifest {os.path.basename(manifest)}")
 
     # The EXE icon: <Name>.ico beside the .vbp (tools/mkico.py makes it from modIcons).

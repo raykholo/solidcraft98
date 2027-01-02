@@ -6,6 +6,11 @@ Attribute VB_Name = "modCommands"
 ' copies, one per Click handler, all subtly different. See README.)
 Option Explicit
 
+Private Declare Function ShellExecute Lib "shell32.dll" Alias "ShellExecuteA" (ByVal hWnd As Long, ByVal lpOperation As String, ByVal lpFile As String, ByVal lpParameters As String, ByVal lpDirectory As String, ByVal nShowCmd As Long) As Long
+
+Private Const SW_SHOWNORMAL As Long = 1
+Private Const UPDATES_URL As String = "https://github.com/raykholo/solidcraft98/releases/latest"
+
 Public Sub RunCommand(ByVal sCmd As String)
     Select Case sCmd
     Case "New": CmdNew
@@ -40,6 +45,7 @@ Public Sub RunCommand(ByVal sCmd As String)
     Case "TileV": frmMain.Arrange vbTileVertical
 
     Case "Help": CmdHelp
+    Case "Updates": CmdUpdates
     Case "About": frmAbout.Show vbModal, frmMain
     Case Else
         MsgBox "Command '" & sCmd & "' is not implemented yet." & vbCrLf & _
@@ -88,6 +94,7 @@ Private Sub CmdNew()
     Set p = New frmPart
     p.Attach slot
     p.Show
+    frmMain.OwnIcon p.hWnd
     Status "New part created."
 End Sub
 
@@ -122,6 +129,7 @@ Private Sub CmdOpen()
     Set p = New frmPart
     p.Attach slot
     p.Show
+    frmMain.OwnIcon p.hWnd
     p.ZoomFit
     Status "Opened " & sPath
 End Sub
@@ -198,8 +206,9 @@ End Sub
 ' My Documents\<name>, with (2), (3)... if that's taken.
 Private Function SafeDocumentsPath(ByVal sName As String) As String
     Dim sDir As String, sBase As String, n As Integer
-    sDir = Environ$("USERPROFILE") & "\Documents\"
-    If Not FolderExists(sDir) Then sDir = App.Path & "\"
+    sDir = MyDocuments()
+    If Not FolderExists(sDir) Then sDir = App.Path
+    If Right$(sDir, 1) <> "\" Then sDir = sDir & "\"
     sBase = FileTitle(sName)
     SafeDocumentsPath = sDir & sBase & "." & PART_EXT
     n = 1
@@ -556,6 +565,17 @@ Private Sub CmdUndo()
     Docs(slot).Count = i - 1
     DocDirty(slot) = True
     p.RefreshAll False
+End Sub
+
+' The newest release, in the web browser. Only ever on this click: the
+' program itself never goes near the network.
+Private Sub CmdUpdates()
+    If ShellExecute(frmMain.hWnd, "open", UPDATES_URL, vbNullString, vbNullString, SW_SHOWNORMAL) > 32 Then
+        Status "Opened the download page in your web browser. This is " & LCase$(AppVersion()) & "."
+    Else
+        MsgBox "Windows could not open a web browser for this page:" & vbCrLf & vbCrLf & UPDATES_URL & vbCrLf & vbCrLf & _
+            "The newest version is there. This is " & LCase$(AppVersion()) & ".", vbExclamation, App.Title
+    End If
 End Sub
 
 Private Sub CmdHelp()

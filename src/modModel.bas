@@ -275,8 +275,11 @@ Public Function SaveDesign(d As TDesign, ByVal sPath As String) As Boolean
     SaveDesign = True
     Exit Function
 Failed:
-    MsgBox "Run-time error '" & Err.Number & "':" & vbCrLf & vbCrLf & Err.Description & vbCrLf & vbCrLf & _
-        "(While " & sStep & ": " & sPath & ")", vbCritical, App.Title
+    Dim sWhy As String
+    sWhy = "Run-time error '" & Err.Number & "':" & vbCrLf & Err.Description
+    If sStep = "creating the file" Then sWhy = MissingFolder(sPath) & sWhy
+    MsgBox "Could not save '" & sPath & "'." & vbCrLf & vbCrLf & sWhy & " (while " & sStep & ")" & vbCrLf & vbCrLf & _
+        "Use File, Save As to save the part somewhere else.", vbCritical, App.Title
     If bOpen Then
         On Error Resume Next
         Close #fh
@@ -355,6 +358,8 @@ Public Function LoadDesign(d As TDesign, ByVal sPath As String) As Boolean
     LoadDesign = True
     Exit Function
 Failed:
+    Dim sWhy As String
+    sWhy = "Run-time error '" & Err.Number & "':" & vbCrLf & Err.Description
     If fh <> 0 Then Close #fh
-    MsgBox "Run-time error '" & Err.Number & "':" & vbCrLf & vbCrLf & Err.Description, vbCritical, App.Title
+    MsgBox "Could not open '" & sPath & "'." & vbCrLf & vbCrLf & WhatIsMissing(sPath) & sWhy, vbCritical, App.Title
 End Function

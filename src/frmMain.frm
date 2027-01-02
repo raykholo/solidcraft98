@@ -228,8 +228,13 @@ Begin VB.MDIForm frmMain
          Index           =   1
       End
       Begin VB.Menu mnuHelpItem
-         Caption         =   "&About SolidCraft 98..."
+         Caption         =   "Check for &Updates"
          Index           =   2
+         Tag             =   "Updates"
+      End
+      Begin VB.Menu mnuHelpItem
+         Caption         =   "&About SolidCraft 98..."
+         Index           =   3
          Tag             =   "About"
       End
    End
@@ -258,8 +263,15 @@ End Type
 
 Private Declare Function GetCursorPos Lib "user32" (lpPoint As POINTAPI) As Long
 Private Declare Function GetWindowRect Lib "user32" (ByVal hWnd As Long, lpRect As RECT) As Long
+Private Declare Function GetModuleFileName Lib "kernel32" Alias "GetModuleFileNameA" (ByVal hModule As Long, ByVal lpFileName As String, ByVal nSize As Long) As Long
+Private Declare Function ExtractIconEx Lib "shell32.dll" Alias "ExtractIconExA" (ByVal lpszFile As String, ByVal nIconIndex As Long, phiconLarge As Long, phiconSmall As Long, ByVal nIcons As Long) As Long
+Private Declare Function SendMessage Lib "user32" Alias "SendMessageA" (ByVal hWnd As Long, ByVal wMsg As Long, ByVal wParam As Long, ByVal lParam As Long) As Long
+
+Private Const WM_SETICON As Long = &H80
 
 Private mLastMsg As String
+Private mIconBig As Long
+Private mIconSmall As Long
 
 Private Sub MDIForm_Load()
     ' On an 800 x 600 screen the frame doesn't fit, so take the whole screen.
@@ -280,6 +292,20 @@ Private Sub MDIForm_Load()
     DrawLed picToolbar, ToolbarRight() + 6, LedDigits()
     StatusDraw picStatus
     SetStatus "Ready"
+End Sub
+
+' The program's own icon, out of its EXE, for a window's title bar and the
+' taskbar. The forms carry none, and Windows would show a blank one.
+Public Sub OwnIcon(ByVal hWindow As Long)
+    Dim s As String, n As Long
+    If mIconBig = 0 Then
+        s = String$(260, vbNullChar)
+        n = GetModuleFileName(0, s, 260)
+        If n = 0 Then Exit Sub
+        ExtractIconEx Left$(s, n), 0, mIconBig, mIconSmall, 1
+    End If
+    If mIconSmall <> 0 Then SendMessage hWindow, WM_SETICON, 0, mIconSmall
+    If mIconBig <> 0 Then SendMessage hWindow, WM_SETICON, 1, mIconBig
 End Sub
 
 Private Sub BuildToolbar()

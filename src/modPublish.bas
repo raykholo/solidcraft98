@@ -9,7 +9,8 @@ Option Explicit
 Private Declare Function GetPixel Lib "gdi32" (ByVal hdc As Long, ByVal x As Long, ByVal y As Long) As Long
 
 Public Sub PublishPart(p As frmPart)
-    Dim sHtml As String, sDir As String, sBase As String, slot As Integer
+    Dim sHtml As String, sDir As String, sBase As String, slot As Integer, sFile As String
+    On Error GoTo Failed
     slot = p.DocIndex
     sHtml = frmMain.AskFileName(True, MakeFileName(RTrim$(Docs(slot).Title)) & ".htm", "Web Pages (*.htm)|*.htm", "htm")
     If Len(sHtml) = 0 Then Exit Sub
@@ -17,14 +18,24 @@ Public Sub PublishPart(p As frmPart)
     sBase = FileTitle(sHtml)
     Screen.MousePointer = vbHourglass
     frmMain.SetStatus "Rendering " & sBase & ".gif..."
-    WritePartGif p.ViewPicture, sDir & sBase & ".gif"
-    WriteConstructionGif sDir & "construction.gif"
+    sFile = sDir & sBase & ".gif"
+    WritePartGif p.ViewPicture, sFile
+    sFile = sDir & "construction.gif"
+    WriteConstructionGif sFile
+    sFile = sHtml
     WriteHtml slot, sHtml, sBase & ".gif"
     Screen.MousePointer = vbDefault
     frmMain.SetStatus "Published " & sHtml
     MsgBox "Your part is on the World Wide Web!*" & vbCrLf & vbCrLf & _
         sHtml & vbCrLf & vbCrLf & _
         "* On your hard disk. Upload it with your FTP program.", vbInformation, "Publish to Web"
+    Exit Sub
+Failed:
+    Dim sWhy As String
+    sWhy = "Run-time error '" & Err.Number & "':" & vbCrLf & Err.Description
+    Close                                ' whichever file was being written
+    Screen.MousePointer = vbDefault
+    MsgBox "Could not write '" & sFile & "'." & vbCrLf & vbCrLf & MissingFolder(sFile) & sWhy, vbCritical, "Publish to Web"
 End Sub
 
 Private Function MakeFileName(ByVal s As String) As String
