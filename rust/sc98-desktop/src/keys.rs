@@ -151,7 +151,7 @@ fn typed(key: Key, modifiers: Modifiers) -> Typed {
 }
 fn letter(key: HostKey) -> Option<char> {
     use HostKey::*;
-    const LETTERS: [HostKey; 26] = [
+    const LETTERS: &[HostKey] = &[
         A, B, C, D, E, F, G, H, I, J, K, L, M, N, O, P, Q, R, S, T, U, V, W, X, Y, Z,
     ];
     let at = LETTERS.iter().position(|k| *k == key)?;
