@@ -73,6 +73,15 @@ function Step-Wizard($name, $language) {
             # Over in a second. Painted, held still for the picture, let go.
             $label = [Win]::Kids($w) | Where-Object { [Win]::Text($_) -match $pages[6][1] } | Select-Object -First 1
             Start-Sleep -Milliseconds 40
+            # Never while it closes an open copy: that needs Setup awake.
+            $end = (Get-Date).AddSeconds(40)
+            while ([Win]::Kids($w) | Where-Object { [Win]::Text($_) -match "^(Closing applications|Anwendungen werden geschlossen)" }) {
+                if ((Get-Date) -gt $end) {
+                    Get-Process SolidCraft98 -ErrorAction SilentlyContinue | ForEach-Object { "  still open: process $($_.Id), answers: $($_.Responding)"; [Win]::WindowsOf($_.Id) } | Out-Host
+                    throw "Setup could not close the open copy ($name)"
+                }
+                Start-Sleep -Milliseconds 5
+            }
             $worker = Get-Process -Id ([Win]::Pid($w))
             $null = [Win]::NtSuspendProcess($worker.Handle)
             try {
@@ -132,7 +141,7 @@ foreach ($run in @(@("light", "english", 1), @("dark", "english", 0), @("german"
         [Win]::keybd_event(0x5B, 0, 0, [UIntPtr]::Zero); [Win]::keybd_event(0x5B, 0, 2, [UIntPtr]::Zero)
         Start-Sleep -Seconds 2
         [System.Windows.Forms.SendKeys]::SendWait("SolidCraft 98")
-        Start-Sleep -Seconds 3
+        Start-Sleep -Seconds 12
         Save-Screen "start-menu-$name"
         [System.Windows.Forms.SendKeys]::SendWait("{ESC}{ESC}")
     }

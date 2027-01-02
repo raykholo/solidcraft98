@@ -34,6 +34,7 @@ public static class Win {
   public static void OnTop(IntPtr h, bool on) { SetWindowPos(h, (IntPtr)(on ? -1 : -2), 0, 0, 0, 0, 0x13); }
   public static IntPtr[] Top() { var l = new List<IntPtr>(); EnumWindows((h, x) => { if (IsWindowVisible(h)) l.Add(h); return true; }, IntPtr.Zero); return l.ToArray(); }
   public static IntPtr[] Kids(IntPtr w) { var l = new List<IntPtr>(); EnumChildWindows(w, (h, x) => { if (IsWindowVisible(h)) l.Add(h); return true; }, IntPtr.Zero); return l.ToArray(); }
+  public static string[] WindowsOf(int pid) { var l = new List<string>(); EnumWindows((h, x) => { if (Pid(h) == pid) l.Add("    " + Class(h) + " '" + Text(h) + "' visible: " + IsWindowVisible(h) + ", enabled: " + IsWindowEnabled(h)); return true; }, IntPtr.Zero); return l.ToArray(); }
   public static IntPtr TopOfClass(string c) { foreach (var h in Top()) if (Class(h) == c) return h; return IntPtr.Zero; }
   public static RECT Rect(IntPtr h) { RECT r; if (DwmGetWindowAttribute(h, 9, out r, 16) != 0) GetWindowRect(h, out r); return r; }
 
