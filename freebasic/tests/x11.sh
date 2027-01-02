@@ -5,7 +5,7 @@ export HOME=/w/tests/home DISPLAY=:7
 mkdir -p $HOME/Documents tests/out
 Xvfb :7 -screen 0 1024x768x24 >/dev/null 2>&1 &
 sleep 1.5
-./build/sc98 "tests/Mounting Plate.sc98" > tests/out/x11.log 2>&1 &
+./build/sc98 --size 800x600 "tests/Mounting Plate.sc98" > tests/out/x11.log 2>&1 &
 APP=$!
 sleep 2
 shot() { xwd -root -silent | convert xwd:- -crop 800x600+0+0 +repage "tests/out/$1.png"; }

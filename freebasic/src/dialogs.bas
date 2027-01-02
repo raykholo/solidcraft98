@@ -3,6 +3,9 @@
 
 Declare Sub RunCommand(ByRef sCmd As String)
 Declare Sub ShowFatal()
+Declare Function FindStartDir(ByRef sTitle As String) As Boolean
+Declare Function FreeName(ByRef sDir As String, ByRef sName As String, ByRef sExt As String) As String
+Declare Sub RememberDir()
 Dim Shared Turbo As Boolean
 
 ' ---- the number dialog (frmParams) ----
@@ -234,6 +237,7 @@ Function FileAccept(ByVal d As TDlg Ptr) As Boolean
         End If
     End If
     FileDir = ParentDir(full)
+    RememberDir
     FileResult = full
     d->result = IDOK
     Return True
@@ -288,7 +292,8 @@ Sub FileDraw(ByVal dp As Any Ptr)
 End Sub
 
 ' Open or Save As. filter: "Description|*.a;*.b|Other|*.c". "" if cancelled.
-Function FileDialog(ByVal isSave As Boolean, ByRef sDefault As String, ByRef sFilter As String, ByRef sExt As String) As String
+' newFile: suggest a name the folder doesn't have yet.
+Function FileDialog(ByVal isSave As Boolean, ByRef sDefault As String, ByRef sFilter As String, ByRef sExt As String, ByVal newFile As Boolean = False) As String
     Dim d As TDlg
     Dim As String f = sFilter & "|"
     Dim As Long i
@@ -303,10 +308,7 @@ Function FileDialog(ByVal isSave As Boolean, ByRef sDefault As String, ByRef sFi
     FileFilters(FileFilterCount) = "All Files (*.*)|*.*": FileFilterCount += 1
     FileFilterSel = 0
     FileIsSave = isSave: FileDefExt = sExt: FileResult = ""
-    If Len(FileDir) = 0 OrElse Not IsDir(FileDir) Then
-        FileDir = JoinPath(HomeDir(), "Documents")
-        If Not IsDir(FileDir) Then FileDir = HomeDir()
-    End If
+    If Not FindStartDir(IIf(isSave, "Save As", "Open")) Then Return ""
     d.title = IIf(isSave, "Save As", "Open")
     d.w = 430: d.h = 290
     CenterDialog d
@@ -315,7 +317,7 @@ Function FileDialog(ByVal isSave As Boolean, ByRef sDefault As String, ByRef sFi
     i = AddCtl(d, CT_COMBO, 70, 9, 260, 22, "")                                ' 2 the folder
     i = AddCtl(d, CT_LIST, 10, 40, d.w - 26, 150)                             ' 3 FD_LIST
     AddCtl d, CT_LABEL, 10, 204, 70, 13, "File &name:"                        ' 4
-    i = AddCtl(d, CT_EDIT, 90, 199, 230, 21, sDefault)                        ' 5 FD_NAME
+    i = AddCtl(d, CT_EDIT, 90, 199, 230, 21, IIf(newFile, FreeName(FileDir, sDefault, sExt), sDefault))                        ' 5 FD_NAME
     AddCtl d, CT_LABEL, 10, 232, 80, 13, "Files of &type:"                    ' 6
     i = AddCtl(d, CT_COMBO, 90, 227, 230, 22, Left(FileFilters(0), InStr(FileFilters(0), "|") - 1))   ' 7 FD_TYPE
     i = AddCtl(d, CT_BUTTON, 330, 198, 75, 23, IIf(isSave, "&Save", "&Open"), IDOK): d.c(i).isDefault = True   ' 8

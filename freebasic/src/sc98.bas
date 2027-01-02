@@ -6,6 +6,7 @@
 #include "datetime.bi"
 #include "vbcompat.bi"
 
+#include "version.bi"
 #include "font.bi"
 #include "icons.bi"
 #include "gfx.bas"
@@ -18,12 +19,14 @@
 #include "stl.bas"
 #include "gui.bas"
 #include "dialogs.bas"
+#include "settings.bas"
 #include "zip.bas"
 #include "json.bas"
 #include "import.bas"
 #include "part.bas"
 #include "eggs.bas"
 #include "app.bas"
+#include "window.bas"
 #include "tutor.bas"
 #include "remote.bas"
 

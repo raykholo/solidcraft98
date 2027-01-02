@@ -428,7 +428,7 @@ Sub DrawSplash()
     TextAt x + 330, y + 94, "98", &hFFFFFF00, True, 4
     Text x + 192, y + 136, "Professional Edition", C_FACE
     Text x + 16, y + 207, SplashMsg, C_HILITE
-    Text x + 16, y + 230, "Version 1.2.0  Build 1998.1023", C_FACE
+    Text x + 16, y + 230, "Version " & SC98_VERSION & "  Build 1998.1023", C_FACE
     Text x + 16, y + 246, "Copyright (C) 1998-1999 SolidCraft Software. Made with Line and Circle.", C_FACE
     Frame x, y, w, h, C_SHADOW
 End Sub
@@ -440,7 +440,8 @@ Sub SplashProgress(ByRef msg As String)
     Fill 0, 0, ScrW, ScrH, &hFF008080        ' the desktop, teal
     DrawSplash
     ScreenUnlock
-    If Not HeadlessMode Then Sleep 350, 1
+    WinPresent 0, ScrH - 1
+    If Not HeadlessMode Then WinWait 350
 End Sub
 
 ' ---- Publish to Web: a home page, a hit counter, an animated GIF ----
@@ -598,7 +599,7 @@ Sub PublishPart(ByVal p As Long)
     ' the page
     Dim As String sTitle = HtmlText(Docs(slot).Title), hits = Right("000000" & (427 + Int(Rnd * 9000)), 6)
     Dim As Long fh = FreeFile
-    If Open(sHtml For Output As #fh) <> 0 Then Busy = False: MsgBox "Could not write " & sHtml, MB_CRITICAL: Exit Sub
+    If Open(sHtml For Output As #fh) <> 0 Then Busy = False: MsgBox WriteProblem(sHtml), MB_CRITICAL: Exit Sub
     Print #fh, "<HTML>"
     Print #fh, "<HEAD><TITLE>" & sTitle & " - My SolidCraft 98 Part!!!</TITLE></HEAD>"
     Print #fh, "<BODY BGCOLOR=""#000080"" TEXT=""#FFFF00"" LINK=""#00FFFF"" VLINK=""#FF00FF"">"
@@ -623,7 +624,7 @@ Sub PublishPart(ByVal p As Long)
     Print #fh, "</TR></TABLE></P>"
     Print #fh, "<P><A HREF=""#"">Sign my guestbook!</A> | <A HREF=""#"">View my guestbook!</A> | <A HREF=""#"">Next site in the CAD Web Ring &gt;&gt;</A></P>"
     Print #fh, "<HR WIDTH=""80%"">"
-    Print #fh, "<FONT SIZE=""2"">Best viewed in Netscape at 800x600. Made with SolidCraft 98 Version 1.2.0.<BR>"
+    Print #fh, "<FONT SIZE=""2"">Best viewed in Netscape at 800x600. Made with SolidCraft 98 Version " & SC98_VERSION & ".<BR>"
     Print #fh, "Last updated " & Format(ClockNow(), "mmmm d, yyyy") & ".</FONT>"
     Print #fh, "</CENTER>"
     Print #fh, "</BODY>"

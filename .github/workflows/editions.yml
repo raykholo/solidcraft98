@@ -2,16 +2,17 @@ name: Editions
 
 # Builds the Delphi Edition (Windows, Linux, Raspberry Pi) and the FreeBASIC
 # version (Linux, Raspberry Pi), runs each on a virtual screen, and packs the
-# release downloads. The Pi builds run in an emulated ARMv6 Raspberry Pi OS.
+# release downloads: for Linux also an AppImage and .deb packages, which are
+# installed and used in containers (packaging/linux/). The Pi builds run in an emulated ARMv6 Raspberry Pi OS.
 # Run it by hand with a release tag (such as v1.2) to attach the downloads
 # to that release.
 
 on:
   push:
     branches: ["**"]
-    paths: ["delphi/**", "freebasic/**", "samples/**", "LICENSE", "NOTICE", ".github/workflows/editions.yml"]
+    paths: ["delphi/**", "freebasic/**", "samples/**", "packaging/linux/**", "src/SolidCraft98.ico", "LICENSE", "NOTICE", ".github/workflows/editions.yml"]
   pull_request:
-    paths: ["delphi/**", "freebasic/**", "samples/**", "LICENSE", "NOTICE", ".github/workflows/editions.yml"]
+    paths: ["delphi/**", "freebasic/**", "samples/**", "packaging/linux/**", "src/SolidCraft98.ico", "LICENSE", "NOTICE", ".github/workflows/editions.yml"]
   workflow_dispatch:
     inputs:
       release:
@@ -25,6 +26,9 @@ env:
   LAZARUS_WIN32_URL: https://downloads.sourceforge.net/project/lazarus/Lazarus%20Windows%2032%20bits/Lazarus%203.6/lazarus-3.6-fpc-3.2.2-win32.exe
   LAZARUS_WIN32_SHA256: 72d3e02dc2d87d3a637ddc1640e1d4fc1ef6c1a7b5a4ce182161e881f8952c46
   PI_IMAGE: docker.io/balenalib/raspberry-pi-debian:bullseye
+  # the FreeBASIC version's number: the release's, or the repository variable
+  # VERSION, or else the one in freebasic/src/version.bi
+  VERSION: ${{ inputs.release || vars.VERSION }}
 
 jobs:
   delphi-linux:
@@ -122,7 +126,8 @@ jobs:
       - name: Get FreeBASIC
         run: |
           sudo apt-get update -qq
-          sudo apt-get install -y -qq libncurses-dev libx11-dev libxext-dev libxrender-dev libxrandr-dev libxpm-dev libffi-dev imagemagick > /dev/null
+          sudo apt-get install -y -qq libncurses-dev libx11-dev libxext-dev libxrender-dev libxrandr-dev libxpm-dev libffi-dev imagemagick \
+              xvfb openbox xdotool x11-utils dpkg-dev patchelf file zsync desktop-file-utils appstream > /dev/null
           curl -sSLo fb.tar.xz "$FB_URL"
           echo "$FB_SHA256  fb.tar.xz" | sha256sum -c -
           tar xf fb.tar.xz && (cd FreeBASIC-1.10.1-ubuntu-22.04-x86_64 && sudo ./install.sh -i > /dev/null)
@@ -130,24 +135,53 @@ jobs:
       - name: Build
         working-directory: freebasic
         run: |
+          V=$(../packaging/linux/version.sh)
           mkdir -p build/arm
-          fbc -w all -exx src/sc98.bas -x build/sc98 2>&1 | grep -v "warning 38" || true
-          strip build/sc98 && ls -la build/sc98
+          build() { # <version> <output>
+            fbc -d "SC98_VERSION=\"$1\"" -w all -exx src/sc98.bas -x "$2" 2>&1 | grep -v "warning 38" || true
+            strip "$2" && ls -la "$2"
+          }
+          build "$V" build/sc98
+          build 1.3.9 build/sc98-older     # to update from, in the tests
           # the Pi build starts here: fbc writes the C for ARMv6
-          fbc -target linux-arm -arch armv6 -gen gcc -r -m sc98 src/sc98.bas -o build/arm/sc98.c 2>&1 | grep -v "warning 38" || true
+          fbc -d "SC98_VERSION=\"$V\"" -target linux-arm -arch armv6 -gen gcc -r -m sc98 src/sc98.bas -o build/arm/sc98.c 2>&1 | grep -v "warning 38" || true
           ls -la build/arm/sc98.c
-      - name: Run a UI script headless
+      - name: Test the geometry
         working-directory: freebasic
         run: |
-          mkdir -p tests/home/Documents tests/out
-          cp tests/*.solidcraft tests/home/Documents/
-          HOME=$PWD/tests/home timeout 120 ./build/sc98 --headless --log tests/out/log.txt --script tests/ui1.txt
-          for f in tests/out/*.bmp; do convert "$f" "${f%.bmp}.png" && rm "$f"; done
-          ls tests/out
+          mkdir -p tests/out
+          fbc -exx tests/core_test.bas -x build/core_test
+          ./build/core_test | tee tests/out/core_test.txt
+          cmp "tests/Mounting Plate.sc98" tests/out/resaved.sc98
+      - name: Run the UI scripts headless
+        working-directory: freebasic
+        run: tests/all-ui.sh
+      - name: Test About, updates, samples, missing folders, and the remote control
+        working-directory: freebasic
+        run: tests/desktop-ui.sh && tests/remote-tutor.sh
+      - name: Test the window under a window manager
+        working-directory: freebasic
+        run: tests/window.sh
+      - name: Pack the .deb and the AppImage
+        run: |
+          appstreamcli validate --no-net packaging/linux/*.metainfo.xml
+          packaging/linux/make-deb.sh freebasic/build/sc98 amd64 linux
+          packaging/linux/make-appimage.sh freebasic/build/sc98 linux
+          VERSION=1.3.9 packaging/linux/make-deb.sh freebasic/build/sc98-older amd64 older
+      - name: Pictures as PNG
+        if: always()
+        working-directory: freebasic/tests
+        run: |
+          mkdir -p out
+          for f in out/*.bmp; do if [ -f "$f" ]; then convert "$f" "${f%.bmp}.png" && rm "$f"; fi; done
       - uses: actions/upload-artifact@v7
         with: { name: freebasic-linux, path: freebasic/build/sc98 }
       - uses: actions/upload-artifact@v7
         with: { name: freebasic-pi-c, path: freebasic/build/arm/sc98.c }
+      - uses: actions/upload-artifact@v7
+        with: { name: linux-amd64, path: linux/ }
+      - uses: actions/upload-artifact@v7
+        with: { name: linux-older, path: older/ }
       - uses: actions/upload-artifact@v7
         if: always()
         with: { name: freebasic-linux-screens, path: freebasic/tests/out }
@@ -168,21 +202,111 @@ jobs:
         with:
           path: freebasic/rtlib-armv6
           key: fb-rtlib-armv6-1.10.1-${{ hashFiles('freebasic/tools/arm-rtlib.sh') }}
-      - name: Compile and link in Raspberry Pi OS (ARMv6)
-        working-directory: freebasic
+      - name: Compile, link, and pack in Raspberry Pi OS (ARMv6)
         run: |
-          docker run --rm --platform linux/arm/v6 -v "$PWD":/w -w /w -e BUILD_RT=${{ steps.rtlib.outputs.cache-hit != 'true' }} $PI_IMAGE bash -c '
+          docker run --rm --platform linux/arm/v6 -v "$PWD":/w -w /w/freebasic -e VERSION -e BUILD_RT=${{ steps.rtlib.outputs.cache-hit != 'true' }} $PI_IMAGE bash -c '
             set -e
             export DEBIAN_FRONTEND=noninteractive
             apt-get update -qq
-            apt-get install -y -qq build-essential curl ca-certificates libncurses-dev libx11-dev libxext-dev libxrender-dev libxrandr-dev libxpm-dev libffi-dev libgpm-dev xz-utils > /dev/null
-            if [ "$BUILD_RT" = true ]; then bash tools/arm-rtlib.sh /w/rtlib-armv6; fi
-            bash tools/arm-link.sh build/arm/sc98.c build/arm/sc98 /w/rtlib-armv6'
+            apt-get install -y -qq build-essential curl ca-certificates libncurses-dev libx11-dev libxext-dev libxrender-dev libxrandr-dev libxpm-dev libffi-dev libgpm-dev xz-utils dpkg-dev python3 > /dev/null
+            if [ "$BUILD_RT" = true ]; then bash tools/arm-rtlib.sh /w/freebasic/rtlib-armv6; fi
+            bash tools/arm-link.sh build/arm/sc98.c build/arm/sc98 /w/freebasic/rtlib-armv6
+            ../packaging/linux/make-deb.sh build/arm/sc98 armhf /w/linux'
+      - name: Install the .deb in a clean Raspberry Pi OS, and use it
+        run: |
+          docker run --rm --platform linux/arm/v6 -v "$PWD":/w:ro $PI_IMAGE bash -c '
+            set -e
+            export DEBIAN_FRONTEND=noninteractive
+            apt-get update -qq
+            apt-get install -y -qq --no-install-recommends /w/linux/*.deb > /dev/null
+            solidcraft98 --version
+            export HOME=/tmp/home; mkdir -p $HOME /tmp/run/tests/out; cd /tmp/run
+            timeout 300 solidcraft98 --headless --log log.txt --script /w/freebasic/tests/ui14.txt
+            grep "^status: " log.txt
+            test -s "$HOME/Documents/SolidCraft 98/Part3.sc98"'
       - uses: actions/upload-artifact@v7
         with: { name: freebasic-pi, path: freebasic/build/arm/sc98 }
+      - uses: actions/upload-artifact@v7
+        with: { name: linux-armhf, path: linux/ }
+
+  # The Linux packages in one place, with one file of checksums
+  linux:
+    needs: [freebasic-linux, freebasic-pi]
+    runs-on: ubuntu-latest
+    timeout-minutes: 10
+    steps:
+      - uses: actions/checkout@v7
+      - uses: actions/download-artifact@v8
+        with: { path: art }
+      - run: |
+          V=$(packaging/linux/version.sh)
+          mkdir linux && cp art/linux-amd64/* art/linux-armhf/* linux/
+          cd linux
+          # exactly these, or it fails
+          sha256sum "SolidCraft98-$V-x86_64.AppImage" "SolidCraft98-$V-x86_64.AppImage.zsync" \
+              "solidcraft98_${V}_amd64.deb" "solidcraft98_${V}_armhf.deb" | tee SHA256SUMS-linux.txt
+          test "$(ls | wc -l)" = 5
+      - run: |
+          mkdir -p freebasic/build/arm
+          cp art/freebasic-linux/sc98 freebasic/build/sc98
+          cp art/freebasic-pi/sc98 freebasic/build/arm/sc98
+          chmod +x freebasic/build/sc98 freebasic/build/arm/sc98
+          freebasic/mkdist.sh --pack-only
+      - uses: actions/upload-artifact@v7
+        with: { name: linux, path: linux/ }
+      - uses: actions/upload-artifact@v7
+        with: { name: linux-tar, path: freebasic/dist/*.tar.gz }
+
+  linux-test:
+    needs: linux
+    runs-on: ubuntu-latest
+    timeout-minutes: 15
+    strategy:
+      fail-fast: false
+      matrix:
+        include:
+          - { name: ubuntu-22.04, image: "docker.io/library/ubuntu:22.04", deb: true }
+          - { name: ubuntu-24.04, image: "docker.io/library/ubuntu:24.04", deb: true }
+          - { name: ubuntu-newest, image: "docker.io/library/ubuntu:latest", deb: false }
+          - { name: debian-stable, image: "docker.io/library/debian:stable", deb: true }
+          - { name: fedora, image: "registry.fedoraproject.org/fedora:latest", deb: false }
+    name: Linux packages on ${{ matrix.name }}
+    steps:
+      - uses: actions/checkout@v7
+      - uses: actions/download-artifact@v8
+        with: { path: art }
+      - name: The AppImage
+        run: |
+          V=$(packaging/linux/version.sh)
+          chmod +x art/linux/*.AppImage
+          docker run --rm -v "$PWD":/w -w /w ${{ matrix.image }} \
+            bash packaging/linux/test-appimage.sh "art/linux/SolidCraft98-$V-x86_64.AppImage" "$V" "/w/appimage-${{ matrix.name }}.png"
+      - name: The .deb, over the .tar.gz's settings and an older .deb, and removed again
+        if: matrix.deb
+        run: |
+          V=$(packaging/linux/version.sh)
+          docker run --rm -v "$PWD":/w -w /w ${{ matrix.image }} \
+            bash packaging/linux/test-deb.sh "art/linux/solidcraft98_${V}_amd64.deb" art/linux-older/*.deb art/linux-tar/*.tar.gz "$V"
+      - uses: actions/upload-artifact@v7
+        if: always()
+        with: { name: "linux-screen-${{ matrix.name }}", path: "appimage-*.png" }
+
+  linux-looks:
+    needs: linux
+    runs-on: ubuntu-latest
+    timeout-minutes: 15
+    steps:
+      - uses: actions/checkout@v7
+      - uses: actions/download-artifact@v8
+        with: { name: linux, path: linux }
+      - name: Pictures of it on a desktop, light and dark
+        run: docker run --rm -v "$PWD":/w -w /w docker.io/library/debian:stable bash packaging/linux/looks.sh linux/*_amd64.deb looks
+      - uses: actions/upload-artifact@v7
+        if: always()
+        with: { name: linux-looks, path: looks/ }
 
   package:
-    needs: [delphi-linux, delphi-windows, delphi-pi, freebasic-linux, freebasic-pi]
+    needs: [delphi-linux, delphi-windows, delphi-pi, freebasic-linux, freebasic-pi, linux, linux-test, linux-looks]
     runs-on: ubuntu-latest
     permissions:
       contents: write
@@ -209,4 +333,4 @@ jobs:
         if: github.event_name == 'workflow_dispatch' && inputs.release != ''
         env:
           GH_TOKEN: ${{ github.token }}
-        run: gh release upload "${{ inputs.release }}" dist-out/* --clobber --repo "$GITHUB_REPOSITORY"
+        run: gh release upload "${{ inputs.release }}" dist-out/* art/linux/* --clobber --repo "$GITHUB_REPOSITORY"

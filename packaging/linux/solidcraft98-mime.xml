@@ -1,0 +1,12 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<mime-info xmlns="http://www.freedesktop.org/standards/shared-mime-info">
+  <mime-type type="application/x-solidcraft98-part">
+    <comment>SolidCraft 98 part</comment>
+    <comment xml:lang="de">SolidCraft-98-Teil</comment>
+    <icon name="solidcraft98"/>
+    <magic priority="50">
+      <match type="string" value="SC98" offset="0"/>
+    </magic>
+    <glob pattern="*.sc98"/>
+  </mime-type>
+</mime-info>

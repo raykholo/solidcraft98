@@ -1,0 +1,35 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<component type="desktop-application">
+  <id>io.github.raykholo.solidcraft98</id>
+  <metadata_license>CC0-1.0</metadata_license>
+  <project_license>MIT</project_license>
+  <name>SolidCraft 98</name>
+  <summary>Design parts the way it was done in 1998</summary>
+  <developer id="io.github.raykholo">
+    <name>SolidCraft 98 contributors</name>
+  </developer>
+  <description>
+    <p>
+      SolidCraft 98 is a small CAD program in the style of 1998, and it works:
+      sketch a rectangle or a circle, extrude or revolve it, drill holes, and
+      export the part for a 3D printer. Sample parts come with it.
+    </p>
+    <ul>
+      <li>A feature tree and a timeline: change any number later, and the part follows</li>
+      <li>Wireframe and shaded views</li>
+      <li>Opens SolidCraft designs, as far as 1998 allows</li>
+      <li>Exports STL files</li>
+      <li>Works offline: nothing leaves your computer</li>
+    </ul>
+    <p>It is a parody. It is not affiliated with SolidCraft, and not endorsed by it.</p>
+  </description>
+  <launchable type="desktop-id">solidcraft98.desktop</launchable>
+  <icon type="stock">solidcraft98</icon>
+  <url type="homepage">https://github.com/raykholo/solidcraft98</url>
+  <url type="bugtracker">https://github.com/raykholo/solidcraft98/issues</url>
+  <provides>
+    <binary>solidcraft98</binary>
+    <mediatype>application/x-solidcraft98-part</mediatype>
+  </provides>
+  <content_rating type="oars-1.1"/>
+</component>

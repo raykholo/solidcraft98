@@ -4,7 +4,8 @@
 Const APP_NAME = "SolidCraft 98"
 Const APP_EDITION = "Professional Edition"
 Const APP_BUILD = "Build 1998.1023"
-Const APP_VERSION = "Version 1.2.0"
+Const APP_VERSION = "Version " & SC98_VERSION
+Const UPDATE_URL = "https://github.com/raykholo/solidcraft98/releases/latest"
 Const PART_EXT = "sc98"
 
 Dim Shared FullScreenMode As Boolean
@@ -12,6 +13,12 @@ Dim Shared TitleH As Long          ' our own title bar, full screen only
 Const MENU_H = 19
 Const TOOL_H = 29
 Const STATUS_H = 22
+
+' the window on the desktop (window.bas)
+Declare Sub WinChooseSize(ByRef w As Long, ByRef h As Long)
+Declare Function WinOpen(ByVal w As Long, ByVal h As Long, ByVal saves As Long) As Boolean
+Declare Sub WinTick()
+Declare Sub WinClose()
 
 ' ---- menus ----
 
@@ -67,6 +74,7 @@ Sub BuildMenus()
     AddMenuItem 6, "&Contents", "Help", "F1"
     AddMenuItem 6, "-"
     AddMenuItem 6, "&About SolidCraft 98...", "About"
+    AddMenuItem 6, "Check for &Updates...", "Updates"
 End Sub
 
 Function MenuChecked(ByRef cmd As String) As Boolean
@@ -519,6 +527,8 @@ Function MemoryKB() As String
     Return "65,536"
 End Function
 
+Const ABOUT_LINE1 = 146, ABOUT_LINE2 = 236
+
 Sub AboutDraw(ByVal dp As Any Ptr)
     Dim As TDlg Ptr d = dp
     Dim As Long ox = ClientX(*d), oy = ClientY(*d)
@@ -527,8 +537,8 @@ Sub AboutDraw(ByVal dp As Any Ptr)
     Bevel ox + 11, oy + 11, 98, 98, BEV_THIN_DOWN
     DrawLogo ox + 58, oy + 54, 11, &hFFFFFF00
     TextAt ox + 124, oy + 12, APP_NAME, C_TEXT, True, 2
-    HLine ox + 12, oy + 160, d->w - 30, C_SHADOW
-    HLine ox + 12, oy + 161, d->w - 30, C_HILITE
+    HLine ox + 12, oy + ABOUT_LINE1, d->w - 30, C_SHADOW: HLine ox + 12, oy + ABOUT_LINE1 + 1, d->w - 30, C_HILITE
+    HLine ox + 12, oy + ABOUT_LINE2, d->w - 30, C_SHADOW: HLine ox + 12, oy + ABOUT_LINE2 + 1, d->w - 30, C_HILITE
 End Sub
 
 Function AboutReadOut(ByVal dp As Any Ptr) As String
@@ -556,25 +566,79 @@ Function AboutMouse(ByVal dp As Any Ptr, ByRef ev As UIEvent) As Boolean
     Return False
 End Function
 
+Sub ShowLicense()
+    MsgBox "Copyright (c) 2026 SolidCraft 98 contributors" & Chr(10) & Chr(10) & _
+        "Permission is hereby granted, free of charge, to any person obtaining a copy" & Chr(10) & _
+        "of this software and associated documentation files (the ""Software""), to deal" & Chr(10) & _
+        "in the Software without restriction, including without limitation the rights" & Chr(10) & _
+        "to use, copy, modify, merge, publish, distribute, sublicense, and/or sell" & Chr(10) & _
+        "copies of the Software, and to permit persons to whom the Software is" & Chr(10) & _
+        "furnished to do so, subject to the following conditions:" & Chr(10) & Chr(10) & _
+        "The above copyright notice and this permission notice shall be included in all" & Chr(10) & _
+        "copies or substantial portions of the Software." & Chr(10) & Chr(10) & _
+        "THE SOFTWARE IS PROVIDED ""AS IS"", WITHOUT WARRANTY OF ANY KIND, EXPRESS OR" & Chr(10) & _
+        "IMPLIED, INCLUDING BUT NOT LIMITED TO THE WARRANTIES OF MERCHANTABILITY," & Chr(10) & _
+        "FITNESS FOR A PARTICULAR PURPOSE AND NONINFRINGEMENT. IN NO EVENT SHALL THE" & Chr(10) & _
+        "AUTHORS OR COPYRIGHT HOLDERS BE LIABLE FOR ANY CLAIM, DAMAGES OR OTHER" & Chr(10) & _
+        "LIABILITY, WHETHER IN AN ACTION OF CONTRACT, TORT OR OTHERWISE, ARISING FROM," & Chr(10) & _
+        "OUT OF OR IN CONNECTION WITH THE SOFTWARE OR THE USE OR OTHER DEALINGS IN THE" & Chr(10) & _
+        "SOFTWARE.", 0, "MIT License"
+End Sub
+
+' What leaves this computer: nothing. With --remote, whoever started the
+' program holds the pipe, and a person looking at About should know that.
+Function PrivacyText() As String
+    If RemoteMode Then Return "Nothing leaves your computer. Remote control is on: the program that" & Chr(10) & _
+        "started SolidCraft 98 can read this window, click, and type in it."
+    Return "Nothing leaves your computer." & Chr(10) & "Check for Updates only opens a page in your web browser."
+End Function
+
+Function AboutClick(ByVal dp As Any Ptr, ByVal ci As Long) As Boolean
+    Dim As TDlg Ptr d = dp
+    If d->c(ci).id = IDOK Then d->result = IDOK: Return True
+    ShowLicense
+    Return False
+End Function
+
 Sub ShowAbout()
     Dim d As TDlg
     Dim i As Long
     d.title = "About " & APP_NAME
-    d.w = 390: d.h = 230
+    d.w = 440: d.h = 306
     CenterDialog d
-    AddCtl d, CT_LABEL, 124, 42, 250, 13, APP_VERSION & "  (" & APP_BUILD & ")"
-    AddCtl d, CT_LABEL, 124, 64, 250, 70, APP_EDITION & Chr(10) & Chr(10) & "This product is licensed to:" & Chr(10) & _
-        "Machine Shop, Back Office PC" & Chr(10) & Chr(10)
-    AddCtl d, CT_LABEL, 124, 128, 250, 26, "Physical memory available to Linux:" & Chr(10) & MemoryKB() & " KB"
-    AddCtl d, CT_LABEL, 12, 168, 270, 26, "Warning: this computer program is protected by a sense" & Chr(10) & "of humour."
-    i = AddCtl(d, CT_BUTTON, 290, 170, 75, 23, "OK", IDOK): d.c(i).isDefault = True: d.c(i).isCancel = True
+    AddCtl d, CT_LABEL, 124, 42, 290, 13, APP_VERSION & "  (" & APP_BUILD & ")"
+    AddCtl d, CT_LABEL, 124, 57, 290, 13, APP_EDITION
+    AddCtl d, CT_LABEL, 124, 79, 290, 26, "This product is licensed to:" & Chr(10) & "Machine Shop, Back Office PC"
+    AddCtl d, CT_LABEL, 124, 114, 290, 26, "Physical memory available to Linux:" & Chr(10) & MemoryKB() & " KB"
+    AddCtl d, CT_LABEL, 12, 155, 410, 39, "Copyright (c) 2026 SolidCraft 98 contributors. Free software, MIT License." & Chr(10) & _
+        "Credits: made with FreeBASIC, every pixel drawn by hand." & Chr(10) & "A parody. Not affiliated with SolidCraft, and not endorsed by it."
+    AddCtl d, CT_LABEL, 12, 203, 410, 26, PrivacyText()
+    AddCtl d, CT_LABEL, 12, 247, 250, 26, "Warning: this computer program is protected" & Chr(10) & "by a sense of humour."
+    AddCtl d, CT_BUTTON, 265, 249, 75, 23, "&License...", 3
+    i = AddCtl(d, CT_BUTTON, 347, 249, 75, 23, "OK", IDOK): d.c(i).isDefault = True: d.c(i).isCancel = True
     d.focus = i
     d.drawFn = @AboutDraw
     d.readOutFn = @AboutReadOut
+    d.clickFn = @AboutClick
     d.keyFn = @AboutKey
     d.mouseFn = @AboutMouse
     AboutTyped = ""
+    LogLine "about: " & APP_VERSION & " | " & PrivacyText()
     RunDialog d
+End Sub
+
+' ---- Check for Updates ----
+
+' Opens the downloads page in the web browser, on this click and never by
+' itself. The program makes no connection of its own.
+Sub CmdUpdates()
+    If Shell("command -v xdg-open > /dev/null 2>&1") <> 0 Then
+        MsgBox "This computer has no xdg-open, so SolidCraft 98 can't start the web browser." & Chr(10) & Chr(10) & _
+            "The newest version is at" & Chr(10) & UPDATE_URL, MB_EXCLAMATION, "Check for Updates"
+        Exit Sub
+    End If
+    Shell "xdg-open '" & UPDATE_URL & "' > /dev/null 2>&1 &"
+    SetStatus "Opened " & UPDATE_URL & " in your web browser. This is version " & SC98_VERSION & "."
 End Sub
 
 ' ---- the commands: everything is a command ----
@@ -632,18 +696,22 @@ Sub CmdSave(ByVal bAs As Boolean)
     If p = 0 Then Exit Sub
     Dim As Long slot = Parts(p).slot
     Dim As String sPath = DocPath(slot)
-    If bAs Or Len(sPath) = 0 Then
-        sPath = FileDialog(True, Docs(slot).Title, "SolidCraft 98 Parts (*.sc98)|*.sc98", PART_EXT)
-        If Len(sPath) = 0 Then Exit Sub
-    End If
-    If SaveDesign(Docs(slot), sPath) Then
-        DocPath(slot) = sPath
-        Docs(slot).Title = FileTitle(sPath)
-        DocDirty(slot) = False
-        SetStatus "Saved " & sPath & " (" & FileLen(sPath) & " bytes)"
-    Else
-        MsgBox "Run-time error '75':" & Chr(10) & Chr(10) & LastFileError, MB_CRITICAL
-    End If
+    Do
+        If bAs Or Len(sPath) = 0 Then
+            sPath = FileDialog(True, Docs(slot).Title, "SolidCraft 98 Parts (*.sc98)|*.sc98", PART_EXT, Len(DocPath(slot)) = 0)
+            If Len(sPath) = 0 Then Exit Sub
+        End If
+        If SaveDesign(Docs(slot), sPath) Then Exit Do
+        ' the folder is gone, or can't be written to: say which, and offer another
+        If MsgBox(WriteProblem(sPath) & Chr(10) & Chr(10) & Docs(slot).Title & " has not been saved. Save it in another folder?", MB_YESNO Or MB_CRITICAL) <> IDYES Then Exit Sub
+        FileDir = DefaultDir()
+        If FileDir = ParentDir(sPath) Then FileDir = HomeDir()
+        bAs = True
+    Loop
+    DocPath(slot) = sPath
+    Docs(slot).Title = FileTitle(sPath)
+    DocDirty(slot) = False
+    SetStatus "Saved " & sPath & " (" & FileLen(sPath) & " bytes)"
 End Sub
 
 ' Saving to drive A:. There isn't one, so the part goes to the hard disk
@@ -659,16 +727,10 @@ Sub CmdFloppy()
     End If
     Dim As String sReal = DocPath(slot)
     If Len(sReal) = 0 Then
-        Dim As String sDir = JoinPath(HomeDir(), "Documents")
-        If Not IsDir(sDir) Then sDir = HomeDir()
-        sReal = JoinPath(sDir, Docs(slot).Title & "." & PART_EXT)
-        Dim As Long n = 1
-        Do While IsFile(sReal)
-            n += 1
-            sReal = JoinPath(sDir, Docs(slot).Title & " (" & n & ")." & PART_EXT)
-        Loop
+        Dim As String sDir = DefaultDir()
+        sReal = JoinPath(sDir, FreeName(sDir, Docs(slot).Title, PART_EXT) & "." & PART_EXT)
     End If
-    If Not SaveDesign(Docs(slot), sReal) Then MsgBox "Run-time error '75':" & Chr(10) & Chr(10) & LastFileError, MB_CRITICAL: Exit Sub
+    If Not SaveDesign(Docs(slot), sReal) Then MsgBox WriteProblem(sReal), MB_CRITICAL: Exit Sub
     DocPath(slot) = sReal: Docs(slot).Title = FileTitle(sReal): DocDirty(slot) = False
     Dim As Double nBytes = FileLen(sReal) + PREVIEW_BYTES
     If RunFloppy(FileTitle(sReal) & "." & PART_EXT, nBytes) Then
@@ -697,7 +759,7 @@ Sub CmdExportStl()
     RenderFrame
     Dim As Boolean ok = WriteStl(t(), n, sPath, Docs(slot).Title)
     Busy = False
-    If Not ok Then MsgBox "Could not write " & sPath, MB_CRITICAL: Exit Sub
+    If Not ok Then MsgBox WriteProblem(sPath), MB_CRITICAL: Exit Sub
     SetStatus "Exported " & sPath & " (" & n & " triangles)"
     If Len(sErr) Then
         MsgBox "Exported " & n & " triangles, but left out: " & sErr, MB_EXCLAMATION, "Export for Rapid Prototyping"
@@ -1010,6 +1072,7 @@ Sub RunCommand(ByRef sCmd As String)
         MsgBox "Cannot find the file 'SOLIDCRAFT.HLP' (or one of its components)." & Chr(10) & Chr(10) & _
             "Make sure the path and filename are correct and that all required libraries are available.", MB_EXCLAMATION, "WinHelp"
     Case "About": ShowAbout
+    Case "Updates": CmdUpdates
     Case Else
         If Left(sCmd, 6) = "Window" Then
             Dim As Long p = Val(Mid(sCmd, 7))
@@ -1210,6 +1273,7 @@ End Sub
 
 Sub AppTick()
     Dim As Long i
+    WinTick
     For i = 0 To ZCount - 1
         PartRevealTick ZOrder(i)
     Next
@@ -1243,6 +1307,36 @@ Sub Layout()
     MdiW = ScrW: MdiH = ScrH - MdiY - STATUS_H
 End Sub
 
+' The window has a new size: everything moves to suit. A part that filled the
+' area still does; the others stay where they are, within reach.
+Sub Relayout(ByVal w As Long, ByVal h As Long)
+    Dim As Long i, p, ow = ScrW, oh = ScrH, mw = MdiW, mh = MdiH
+    ScrW = w: ScrH = h
+    Layout
+    OpenMenu = -1: HotItem = -1: TooltipText = ""
+    For i = 0 To ZCount - 1
+        p = ZOrder(i)
+        With Parts(p)
+            If .x = MdiX And .y = MdiY And .w = mw And .h = mh Then .w = MdiW: .h = MdiH
+            If .x > MdiX + MdiW - 80 Then .x = MdiX + MdiW - 80
+            If .y > MdiY + MdiH - 30 Then .y = MdiY + MdiH - 30
+        End With
+        PartRedraw p
+    Next
+    For i = 0 To DlgTop
+        With *DlgStack(i)
+            If .noFrame And .w = ow And .h = oh Then
+                .w = w: .h = h
+            Else
+                .x += (w - ow) \ 2: .y += (h - oh) \ 2
+                If .x < 0 Then .x = 0
+                If .y < 0 Then .y = 0
+            End If
+        End With
+    Next
+    NeedRedraw = True
+End Sub
+
 ' --bench: how fast this machine draws, for a Pi 1. Prints to the terminal.
 Dim Shared BenchMode As Boolean
 Sub RunBench()
@@ -1268,7 +1362,7 @@ End Sub
 
 Sub Main()
     Dim As String sScript, sOpen, a
-    Dim As Long i, w = 800, h = 600
+    Dim As Long i, w = 800, h = 600, sizeGiven = 0
     i = 1
     Do While Len(Command(i))
         a = Command(i)
@@ -1278,12 +1372,18 @@ Sub Main()
         Case "--remote": RemoteMode = True
         Case "--fullscreen": FullScreenMode = True
         Case "--size"
-            i += 1
+            i += 1: sizeGiven = 1
             w = Val(Command(i)): h = Val(Mid(Command(i), InStr(Command(i), "x") + 1))
         Case "--log"
             i += 1
             LogFile = FreeFile
             Open Command(i) For Output As #LogFile
+        Case "--version"
+            SayOut APP_NAME & " " & SC98_VERSION
+            End 0
+        Case "--help", "-h"
+            SayOut APP_NAME & " " & SC98_VERSION & Chr(10) & "Usage: solidcraft98 [--size 1024x768] [--fullscreen] [--remote [--headless]] [part.sc98]"
+            End 0
         Case "--bench"
             BenchMode = True
         Case "--y2ktest", "/Y2KTEST", "/y2ktest"
@@ -1294,6 +1394,7 @@ Sub Main()
         i += 1
     Loop
     If Len(sScript) Then LoadScript sScript
+    LoadSettings
     If HeadlessMode Then
         ScreenControl FB.SET_DRIVER_NAME, "null"
     ElseIf Len(Environ("DISPLAY")) = 0 And Len(Environ("WAYLAND_DISPLAY")) = 0 Then
@@ -1302,6 +1403,10 @@ Sub Main()
         Dim As Long dw, dh
         ScreenInfo dw, dh
         If dw >= 640 Then w = dw: h = dh
+    ElseIf Not FullScreenMode Then
+        If sizeGiven = 0 Then WinChooseSize w, h    ' as it was last time, or to suit the screen
+        OwnWindow = WinOpen(w, h, 1 - sizeGiven)
+        If OwnWindow Then ScreenControl FB.SET_DRIVER_NAME, "null"
     End If
     If ScreenRes(w, h, 32, 1, IIf(FullScreenMode And Not HeadlessMode, FB.GFX_FULLSCREEN, 0)) <> 0 Then
         If ScreenRes(800, 600, 32) <> 0 Then Print "SolidCraft 98: can't open an 800 x 600 screen.": End 1
@@ -1309,7 +1414,7 @@ Sub Main()
     End If
     ScrW = w: ScrH = h
     WindowTitle APP_NAME
-    SetMouse , , 0                    ' we draw our own pointer
+    If Not OwnWindow Then SetMouse , , 0    ' we draw our own pointer
     InitClock
     SplashProgress "Loading geometry kernel..."
     SplashProgress "Registering MSCOMCTL.OCX..."
@@ -1319,12 +1424,15 @@ Sub Main()
     Layout
     CmdNew
     If Len(sOpen) Then OpenFile sOpen
-    SetStatus "Ready"
+    ' the first start: the samples go where Open will look for them
+    If Len(Setting("folder")) = 0 Then DefaultDir
+    SetStatus IIf(SamplesCopied > 0, "Ready. File, Open has " & SamplesCopied & " sample parts to start with.", "Ready")
     If BenchMode Then RunBench: Exit Sub
     Do
         UIStep
         If QuitRequested Then Exit Do
         If HeadlessMode And Not RemoteMode And ScriptPos >= ScriptCount And EvHead = EvTail And Timer >= ScriptWaitUntil Then Exit Do
     Loop
+    WinClose
     If LogFile Then Close #LogFile
 End Sub
