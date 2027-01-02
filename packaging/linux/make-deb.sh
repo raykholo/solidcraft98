@@ -32,6 +32,14 @@ install -m644 "$root/NOTICE" "$doc/NOTICE"
   sed -n '5,$p' "$root/LICENSE" | sed 's/^$/./; s/^/ /'
 } > "$doc/copyright"
 chmod 644 "$doc/copyright"
+{
+  echo "solidcraft98 ($version) stable; urgency=low"
+  echo
+  echo "  * What's new: https://github.com/raykholo/solidcraft98/releases"
+  echo
+  echo " -- SolidCraft 98 contributors <raykholo@users.noreply.github.com>  $(LC_ALL=C date -R)"
+} | gzip -9n > "$doc/changelog.gz"
+chmod 644 "$doc/changelog.gz"
 
 # what it needs, read from the program
 printf 'Source: solidcraft98\n\nPackage: solidcraft98\nArchitecture: any\n' > "$work/debian/control"
