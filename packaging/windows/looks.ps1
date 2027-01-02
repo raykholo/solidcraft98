@@ -70,18 +70,19 @@ function Step-Wizard($name, $language) {
         $page = Wait-Until "the page after '$last' ($name)" 120 { $x = Get-Page $w; if ($x -and $x -ne $last) { $x } }
         $seen += $page
         if ($page -eq "installing") {
-            # Over in a second. Painted, held still for the picture, let go.
-            $label = [Win]::Kids($w) | Where-Object { [Win]::Text($_) -match $pages[6][1] } | Select-Object -First 1
-            Start-Sleep -Milliseconds 40
-            # Never while it closes an open copy: that needs Setup awake.
-            $end = (Get-Date).AddSeconds(40)
-            while ([Win]::Kids($w) | Where-Object { [Win]::Text($_) -match "^(Closing applications|Anwendungen werden geschlossen)" }) {
+            # Never held still while it closes an open copy: that needs Setup
+            # awake, and it doesn't answer then, so the copy itself is watched.
+            $end = (Get-Date).AddSeconds(45)
+            while ($copy = Get-Process SolidCraft98 -ErrorAction SilentlyContinue) {
                 if ((Get-Date) -gt $end) {
-                    Get-Process SolidCraft98 -ErrorAction SilentlyContinue | ForEach-Object { "  still open: process $($_.Id), answers: $($_.Responding)"; [Win]::WindowsOf($_.Id) } | Out-Host
+                    $copy | ForEach-Object { "  still open: process $($_.Id), answers: $($_.Responding)"; [Win]::WindowsOf($_.Id) } | Out-Host
                     throw "Setup could not close the open copy ($name)"
                 }
                 Start-Sleep -Milliseconds 5
             }
+            # Over in a second. Painted, held still for the picture, let go.
+            $label = [Win]::Kids($w) | Where-Object { [Win]::Text($_) -match $pages[6][1] } | Select-Object -First 1
+            Start-Sleep -Milliseconds 40
             $worker = Get-Process -Id ([Win]::Pid($w))
             $null = [Win]::NtSuspendProcess($worker.Handle)
             try {
