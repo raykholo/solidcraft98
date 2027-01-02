@@ -74,6 +74,7 @@ pub enum Command {
     TileH,
     TileV,
     Help,
+    Updates,
     About,
 }
 #[derive(Clone, Copy, Debug, PartialEq)]
@@ -177,6 +178,7 @@ pub const MENUS: [&[MenuItem]; 7] = [
     ],
     &[
         item!("&Contents", "F1", Help),
+        item!("Check for &Updates...", "", Updates),
         item!("&About SolidCraft 98...", "", About),
     ],
 ];
@@ -249,6 +251,10 @@ pub struct App {
     pub message: &'static str,
     /// Number evaluator supplied by the program (for arithmetic expressions).
     pub evaluate: fn(&str) -> Result<f64, u8>,
+    /// Typing into a number field that was just entered replaces its value, the
+    /// way a desktop's text boxes do. Off for terminals, where Backspace edits.
+    pub select_fields: bool,
+    fresh: bool,
     numbers: [Number; 7],
     field: usize,
     field_count: usize,
@@ -271,6 +277,8 @@ impl App {
             status: "Ready",
             message: "",
             evaluate: |text| text.parse::<f64>().map_err(|_| 13),
+            select_fields: false,
+            fresh: false,
             numbers: [Number::new(); 7],
             field: 0,
             field_count: 0,
@@ -535,6 +543,11 @@ impl App {
                     n.set(if i == 0 { "20" } else { "0" });
                 }
             }
+            Command::Updates => {
+                self.dialog = Dialog::Message;
+                self.message =
+                    "The newest version is at\ngithub.com/raykholo/solidcraft98,\nunder Releases.";
+            }
             Command::Regenerate => self.status = "Regenerated. The solver used a Variant.",
             _ => {}
         }
@@ -545,6 +558,7 @@ impl App {
     pub fn set_parameters(&mut self, command: Command, values: &[&str]) {
         self.field_count = field_names(command).len();
         self.field = 0;
+        self.fresh = self.select_fields;
         self.dialog = Dialog::Numbers(command);
         for (i, number) in self.numbers.iter_mut().enumerate() {
             number.set(values.get(i).copied().unwrap_or("0"));
@@ -578,15 +592,22 @@ impl App {
             Event::Key(Key::Enter) => return self.accept(),
             Event::Text(ch) => {
                 if matches!(self.dialog, Dialog::Numbers(_)) {
+                    if self.fresh {
+                        self.numbers[self.field].len = 0;
+                        self.fresh = false;
+                    }
                     self.numbers[self.field].push(ch);
                 }
             }
             Event::Key(Key::Backspace) => {
-                self.numbers[self.field].len = self.numbers[self.field].len.saturating_sub(1)
+                let len = self.numbers[self.field].len;
+                self.numbers[self.field].len = if self.fresh { 0 } else { len.saturating_sub(1) };
+                self.fresh = false;
             }
             Event::Key(Key::Tab) => {
                 if self.field_count > 0 {
                     self.field = (self.field + 1) % self.field_count;
+                    self.fresh = self.select_fields;
                 }
             }
             Event::Click { x, y } => {
@@ -611,6 +632,7 @@ impl App {
                             .contains(x, y)
                         {
                             self.field = start + i;
+                            self.fresh = self.select_fields;
                         }
                     }
                     if (r.y + r.h - 39..r.y + r.h - 16).contains(&y) {
@@ -791,6 +813,19 @@ impl App {
                     &fields[..count],
                     self.field - start,
                 );
+                if self.fresh {
+                    let r = self.dialog_rect();
+                    let i = self.field - start;
+                    let text = fields[i].1;
+                    let at = Rect::new(r.x + r.w - 112, r.y + 39 + i as i32 * 32, 96, 21);
+                    let old = c.set_clip(at.inset(3));
+                    c.fill(
+                        Rect::new(at.x + 3, at.y + 4, text_width(text, false) + 2, 13),
+                        SELECT,
+                    );
+                    c.text(at.x + 4, at.y + 5, text, WHITE, false);
+                    c.set_clip(old);
+                }
                 if self.layout == Layout::Compact && self.field_count > 3 {
                     let r = self.dialog_rect();
                     widgets::button(

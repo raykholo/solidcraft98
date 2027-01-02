@@ -4,6 +4,10 @@ version.workspace = true
 edition.workspace = true
 license.workspace = true
 
+[features]
+# Also open designs made in SolidCraft (.solidcraft).
+import = ["sc98-core/import"]
+
 [dependencies]
 sc98-core = { path = "../sc98-core" }
 sc98-pixels = { path = "../sc98-pixels" }
