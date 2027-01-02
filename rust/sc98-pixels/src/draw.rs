@@ -201,7 +201,21 @@ impl<'a, F: Framebuffer> Canvas<'a, F> {
         }
     }
     pub fn text(&mut self, mut x: i32, y: i32, text: &str, c: Color, bold: bool) -> i32 {
-        for ch in text.bytes() {
+        for letter in text.chars() {
+            let (ch, mark) = glyph(letter);
+            if matches!(letter, '\u{300}'..='\u{36f}') {
+                // A separate accent belongs to the letter just drawn.
+                self.accent(x - 5, y + 1, mark, c);
+                continue;
+            }
+            if mark != Mark::None {
+                let top = font::BITS[ch as usize]
+                    .iter()
+                    .position(|&bits| bits != 0)
+                    .unwrap_or(3);
+                let middle = (i32::from(font::WIDTHS[ch as usize]) - 3) / 2;
+                self.accent(x + middle, y + top as i32 - 2, mark, c);
+            }
             let w = font::WIDTHS[ch as usize];
             if w == 0 && ch != b' ' {
                 self.frame(Rect::new(x, y + 2, 3, 7), c);
@@ -220,6 +234,19 @@ impl<'a, F: Framebuffer> Canvas<'a, F> {
             x += char_width(ch, bold);
         }
         x
+    }
+    fn accent(&mut self, x: i32, y: i32, mark: Mark, c: Color) {
+        match mark {
+            Mark::None => {}
+            Mark::Dots => {
+                self.pixel(x, y, c);
+                self.pixel(x + 2, y, c);
+            }
+            Mark::Stroke => {
+                self.pixel(x + 1, y, c);
+                self.pixel(x + 2, y - 1, c);
+            }
+        }
     }
     pub fn caption(&mut self, mut x: i32, y: i32, text: &str, c: Color, disabled: bool) {
         let mut chars = text.bytes();
@@ -270,12 +297,54 @@ impl<'a, F: Framebuffer> Canvas<'a, F> {
         }
     }
 }
+#[derive(Clone, Copy, PartialEq, Eq)]
+enum Mark {
+    None,
+    Dots,
+    Stroke,
+}
+/// The font holds ASCII and a few signs. An accented letter is its plain
+/// letter with a mark, so a person's own folder names stay readable.
+fn glyph(letter: char) -> (u8, Mark) {
+    const LATIN: &[u8; 64] =
+        b"AAAAAAACEEEEIIIIDNOOOOO\xd7OUUUUYTBaaaaaaaceeeeiiiidnooooo\xf7ouuuuyty";
+    let code = letter as u32;
+    match letter {
+        '\u{2018}' => (145, Mark::None),
+        '\u{2019}' => (146, Mark::None),
+        '\u{201c}' => (147, Mark::None),
+        '\u{201d}' => (148, Mark::None),
+        '\u{2022}' => (149, Mark::None),
+        '\u{2013}' => (150, Mark::None),
+        '\u{2014}' => (151, Mark::None),
+        '\u{2026}' => (133, Mark::None),
+        '\u{308}' => (b' ', Mark::Dots),
+        '\u{300}'..='\u{36f}' => (b' ', Mark::Stroke),
+        '×' | '÷' | 'ß' | 'Æ' | 'æ' | 'Ø' | 'ø' | 'Þ' | 'þ' | 'Ð' | 'ð' => {
+            (LATIN[code as usize - 0xc0], Mark::None)
+        }
+        'Ä' | 'Ë' | 'Ï' | 'Ö' | 'Ü' | 'ä' | 'ë' | 'ï' | 'ö' | 'ü' | 'ÿ' => {
+            (LATIN[code as usize - 0xc0], Mark::Dots)
+        }
+        'À'..='ÿ' => (LATIN[code as usize - 0xc0], Mark::Stroke),
+        _ if code < 256 => (code as u8, Mark::None),
+        // No such letter in the font: an empty box.
+        _ => (0, Mark::None),
+    }
+}
+fn letter_width(letter: char, bold: bool) -> i32 {
+    if matches!(letter, '\u{300}'..='\u{36f}') {
+        0
+    } else {
+        char_width(glyph(letter).0, bold)
+    }
+}
 pub fn char_width(ch: u8, bold: bool) -> i32 {
     let w = font::WIDTHS[ch as usize];
     i32::from(if w == 0 && ch != b' ' { 4 } else { w }) + 1 + i32::from(bold)
 }
 pub fn text_width(t: &str, bold: bool) -> i32 {
-    (t.bytes().map(|ch| char_width(ch, bold)).sum::<i32>() - 1).max(0)
+    (t.chars().map(|ch| letter_width(ch, bold)).sum::<i32>() - 1).max(0)
 }
 pub fn caption_width(t: &str) -> i32 {
     let mut n = 0;

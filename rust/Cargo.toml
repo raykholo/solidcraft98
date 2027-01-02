@@ -14,3 +14,11 @@ lto = true
 codegen-units = 1
 panic = "abort"
 strip = true
+
+# The desktop program is for computers, where speed counts more than size.
+[profile.desktop]
+inherits = "release"
+opt-level = 3
+lto = "fat"
+codegen-units = 1
+strip = true

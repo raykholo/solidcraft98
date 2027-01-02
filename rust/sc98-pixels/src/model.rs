@@ -85,6 +85,10 @@ pub struct Edge {
 pub trait Part {
     fn name(&self) -> &str;
     fn features(&self) -> &[Feature<'_>];
+    /// The dimensions of feature `index` in words, for the timeline.
+    fn parameters(&self, _index: usize) -> &str {
+        ""
+    }
     fn triangles(&self) -> &[Triangle];
     fn edges(&self) -> &[Edge] {
         &[]

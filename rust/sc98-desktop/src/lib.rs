@@ -1,5 +1,11 @@
 //! Desktop framebuffer conversion, screenshots and repeatable performance probe.
 #![forbid(unsafe_code)]
+pub mod canvas;
+pub mod files;
+pub mod keys;
+pub mod steps;
+pub mod system;
+
 use sc98_pixels::{
     app::{App, Layout},
     draw::Canvas,
@@ -15,6 +21,18 @@ use std::{
     path::Path,
     time::{Duration, Instant},
 };
+
+/// What Help > About says. A build names its version with SC98_VERSION.
+pub const ABOUT: sc98_app::About = sc98_app::About {
+    version: match option_env!("SC98_VERSION") {
+        Some(version) => version,
+        None => "1.4.0",
+    },
+    license: include_str!("../../../LICENSE"),
+    notice: include_str!("../../../NOTICE"),
+};
+/// The newest release. Opened in the browser, only when asked for.
+pub const RELEASES: &str = "https://github.com/raykholo/solidcraft98/releases/latest";
 
 pub type DesktopResult<T> = Result<T, Box<dyn Error>>;
 fn drawing_error(e: impl std::fmt::Debug) -> io::Error {
@@ -86,18 +104,21 @@ impl Screen {
         Ok(())
     }
     pub fn save_png(&self, path: &Path) -> DesktopResult<()> {
-        let mut encoder = png::Encoder::new(
-            BufWriter::new(File::create(path)?),
-            self.width as u32,
-            self.height as u32,
-        );
-        encoder.set_color(png::ColorType::Rgb);
-        encoder.set_depth(png::BitDepth::Eight);
-        let mut writer = encoder.write_header()?;
-        let bytes: Vec<u8> = self.rgb.iter().flat_map(|&p| Color(p).channels()).collect();
-        writer.write_image_data(&bytes)?;
-        Ok(())
+        save_png(path, self.width, self.height, &self.rgb)
     }
+}
+pub fn save_png(path: &Path, width: usize, height: usize, rgb: &[u16]) -> DesktopResult<()> {
+    let mut encoder = png::Encoder::new(
+        BufWriter::new(File::create(path)?),
+        width as u32,
+        height as u32,
+    );
+    encoder.set_color(png::ColorType::Rgb);
+    encoder.set_depth(png::BitDepth::Eight);
+    let mut writer = encoder.write_header()?;
+    let bytes: Vec<u8> = rgb.iter().flat_map(|&p| Color(p).channels()).collect();
+    writer.write_image_data(&bytes)?;
+    Ok(())
 }
 pub fn screenshot(layout: Layout, path: &Path, painter: bool, indexed: bool) -> DesktopResult<()> {
     let part = DemoPart;

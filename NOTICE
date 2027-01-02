@@ -16,6 +16,12 @@ the LGPL with a static linking exception: https://www.freebasic.net.
 
 None of these tools is part of this project or distributed with it.
 
+The desktop app (rust/sc98-desktop) draws its window with minifb and opens the
+system's file windows with rfd. It also uses png, libm, serde_json,
+miniz_oxide, crc32fast, and, on the Mac, objc2. All are under the MIT License,
+most of them at your choice of MIT or Apache 2.0. Their license texts come
+with the app.
+
 tools/impexp.py is twinBASIC's import/export tool, Copyright (c) 2026
 TWINBASIC LTD, used under the MIT License (see the header of that file).
 
